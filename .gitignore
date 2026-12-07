@@ -1,0 +1,18 @@
+# 构建产物
+build/
+.gradle/
+.kotlin/
+.idea/
+*.apk
+*.aab
+*.log
+local.properties
+# 密钥与本地打包产物（永不提交）
+tools/
+_quarantine*/
+dist/
+*.token
+*_token.txt
+keystore.properties
+*.keystore
+*.jks

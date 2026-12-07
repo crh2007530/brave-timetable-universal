@@ -1,0 +1,205 @@
+name: Build School APK
+
+on:
+  push:
+    paths:
+      - "school.json"
+  workflow_dispatch:
+    inputs:
+      school_id:
+        description: "学校英文代号（小写字母/数字，如 jxutcm、ctgu，决定独立包名）"
+        required: true
+        default: "jxutcm"
+      app_name:
+        description: "手机桌面显示的 App 名字（如 江中医课表）"
+        required: true
+        default: "江中医课表"
+      school_name:
+        description: "学校全称（如 江西中医药大学）"
+        required: true
+        default: "江西中医药大学"
+      jwxt_url:
+        description: "学校官方教务系统网址（必填，需带 http:// 或 https://）"
+        required: true
+        default: "https://jiaowu.jxutcm.edu.cn/"
+      portal_url:
+        description: "一网通办 / 信息门户网址（可选）"
+        required: false
+        default: ""
+      freeroom_url:
+        description: "空教室查询页网址（可选，留空自动推导）"
+        required: false
+        default: ""
+      library_url:
+        description: "图书馆网址（可选）"
+        required: false
+        default: ""
+      engine:
+        description: "教务引擎类型"
+        required: false
+        type: choice
+        default: "auto"
+        options:
+          - auto
+          - zfsoft
+          - eams
+          - qz
+          - web
+      publish_release:
+        description: "发布 GitHub Release（公开仓库可提供免登录 APK 链接）"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.collect.outputs.artifact }}
+      school_id: ${{ steps.collect.outputs.school_id }}
+      variant: ${{ steps.collect.outputs.variant }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Apply workflow_dispatch school.json (if manually triggered)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SCHOOL_ID: ${{ inputs.school_id }}
+          APP_NAME: ${{ inputs.app_name }}
+          SCHOOL_NAME: ${{ inputs.school_name }}
+          JWXT_URL: ${{ inputs.jwxt_url }}
+          PORTAL_URL: ${{ inputs.portal_url }}
+          FREEROOM_URL: ${{ inputs.freeroom_url }}
+          LIBRARY_URL: ${{ inputs.library_url }}
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          raw_id = re.sub(r'[^a-z0-9]', '', os.environ['SCHOOL_ID'].strip().lower())
+          safe_id = raw_id if (raw_id and raw_id[0].isalpha()) else ('s' + raw_id if raw_id else 'universal')
+          cfg = {
+              "id": safe_id[:24],
+              "appName": " ".join(os.environ["APP_NAME"].split()) or "brave课表通用版",
+              "schoolName": " ".join(os.environ["SCHOOL_NAME"].split()) or "我的学校",
+              "jwxtUrl": os.environ["JWXT_URL"].strip(),
+              "freeRoomUrl": os.environ["FREEROOM_URL"].strip(),
+              "portalUrl": os.environ["PORTAL_URL"].strip(),
+              "libraryUrl": os.environ["LIBRARY_URL"].strip(),
+              "engine": os.environ["ENGINE"].strip() or "auto",
+          }
+          with open("school.json", "w", encoding="utf-8") as f:
+              json.dump(cfg, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK platform
+        run: |
+          SDKM="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager)"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "platforms;android-37.0" || "$SDKM" "platforms;android-37"
+
+      - name: Decode optional release keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Using fixed Release keystore from repository secrets."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No release keystore secret configured; building Debug APK."
+          fi
+
+      - name: Run universal unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :shared:jvmTest \
+            --tests "com.xingheyuzhuan.shiguangschedule.ui.schoolselection.list.UniversalCourseImportTest" \
+            --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.UniversalFreeRoomTest" \
+            --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.SchoolSelectionRegressionTest" \
+            --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.CampusUiDetectionTest" \
+            --no-daemon
+
+      - name: Assemble signed Release APK (when keystore secret is present)
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          ANDROID_KEYSTORE_PATH: release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew :androidApp:assembleRelease --no-daemon
+
+      - name: Assemble Debug APK (fallback when no keystore secret)
+        if: steps.signing.outputs.signed != 'true'
+        run: ./gradlew :androidApp:assembleDebug --no-daemon
+
+      - name: Collect ARM64 APK
+        id: collect
+        run: |
+          SCHOOL_ID=$(python3 -c 'import json,re; d=json.load(open("school.json",encoding="utf-8")); s=re.sub("[^a-z0-9]","",d.get("id","universal").lower()); print((s if s and s[0].isalpha() else ("s"+s if s else "universal"))[:24])')
+          VARIANT=$( [ "${{ steps.signing.outputs.signed }}" = "true" ] && echo "release" || echo "debug" )
+          mkdir -p dist
+          cp "androidApp/build/outputs/apk/${VARIANT}"/*arm64-v8a*.apk "dist/brave-timetable-${SCHOOL_ID}-arm64-${VARIANT}.apk"
+          echo "school_id=${SCHOOL_ID}" >> "$GITHUB_OUTPUT"
+          echo "variant=${VARIANT}" >> "$GITHUB_OUTPUT"
+          echo "artifact=brave-timetable-${SCHOOL_ID}-arm64-${VARIANT}" >> "$GITHUB_OUTPUT"
+          ls -lh dist/
+
+      - name: Upload School APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.collect.outputs.artifact }}
+          path: dist/*.apk
+          retention-days: 30
+
+  publish-release:
+    needs: build-apk
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build-apk.outputs.artifact }}
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHOOL_ID: ${{ needs.build-apk.outputs.school_id }}
+          SCHOOL_NAME: ${{ inputs.school_name }}
+          VARIANT: ${{ needs.build-apk.outputs.variant }}
+        run: |
+          TAG="school-${SCHOOL_ID}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          APK="dist/brave-timetable-${SCHOOL_ID}-arm64-${VARIANT}.apk"
+          PACKAGE_ID="com.brave.timetable.${SCHOOL_ID}"
+          OPTIONS=(--latest=false)
+          if [ "$VARIANT" = "debug" ]; then
+            PACKAGE_ID="${PACKAGE_ID}.dev"
+            OPTIONS+=(--prerelease)
+          fi
+          gh release create "$TAG" "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "${SCHOOL_NAME} 课表 (${VARIANT})" \
+            --notes "Android ARM64 定制包，包名 ${PACKAGE_ID}。" \
+            "${OPTIONS[@]}"

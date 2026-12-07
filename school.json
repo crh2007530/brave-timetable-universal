@@ -1,0 +1,10 @@
+{
+  "id": "universal",
+  "appName": "brave课表通用版",
+  "schoolName": "江西中医药大学",
+  "jwxtUrl": "https://jiaowu.jxutcm.edu.cn/",
+  "freeRoomUrl": "",
+  "portalUrl": "http://portal.jxutcm.edu.cn",
+  "libraryUrl": "https://lib.jxutcm.edu.cn",
+  "engine": "auto"
+}
