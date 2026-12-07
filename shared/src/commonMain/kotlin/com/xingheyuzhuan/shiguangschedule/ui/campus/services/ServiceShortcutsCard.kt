@@ -68,8 +68,7 @@ internal fun serviceStoreKey(school: CampusSchoolProfile): String =
 /**
  * 通用常用服务宫格：
  *   - 随当前学校配置自动适配，长按可修改网址 / 隐藏不用的默认项 / 删除自定义项；
- *   - 支持点「+ 定制」手动添加本校特有服务（如请销假、体测预约、第二课堂），
- *     或一键粘贴豆包根据本校教务/办事大厅生成的服务 JSON，并可导出分享给同校同学。
+ *   - 支持通过 school.json 在打包时预置本校特色入口，也支持在 App 内手动增删或与同校同学分享整套本校配置。
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -147,7 +146,7 @@ internal fun ServiceShortcutsCard(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
             ) {
                 Text(
-                    "+ 定制",
+                    "+ 添加",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -303,9 +302,6 @@ internal fun ServiceShortcutsCard(
             schoolName = activeSchool.name,
             existingCustom = userCustomServices,
             hasHiddenOrCustom = hiddenIds.isNotEmpty() || userCustomServices.isNotEmpty(),
-            onCopyPrompt = {
-                clipboard.setText(AnnotatedString(DOUBAO_SERVICES_PROMPT))
-            },
             onCopyShareJson = {
                 scope.launch {
                     val bundle = collectCurrentSchoolBundle(store, activeSchool)
@@ -359,7 +355,6 @@ private fun CustomizeServicesDialog(
     schoolName: String,
     existingCustom: List<ServiceShortcut>,
     hasHiddenOrCustom: Boolean,
-    onCopyPrompt: () -> Unit,
     onCopyShareJson: () -> Unit,
     onImportBundle: (SchoolConfigBundle) -> Unit,
     onAddManual: (title: String, emoji: String, url: String) -> Unit,
@@ -367,7 +362,7 @@ private fun CustomizeServicesDialog(
     onResetDefaults: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var mode by remember { mutableStateOf(0) } // 0 = 手动添加, 1 = 豆包/JSON 导入
+    var mode by remember { mutableStateOf(0) } // 0 = 手动添加, 1 = 导入/分享本校配置
     var title by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var manualIconPicked by remember { mutableStateOf(false) }
@@ -383,7 +378,7 @@ private fun CustomizeServicesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("定制 $schoolName 服务图标") },
+        title = { Text("管理 $schoolName 校园服务") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -395,7 +390,7 @@ private fun CustomizeServicesDialog(
                     FilterChip(
                         selected = mode == 1,
                         onClick = { mode = 1; errorMsg = null },
-                        label = { Text("豆包 / JSON 导入") }
+                        label = { Text("导入 / 分享配置") }
                     )
                 }
 
@@ -433,18 +428,11 @@ private fun CustomizeServicesDialog(
                     }
                 } else {
                     Text(
-                        "把本校教务/办事大厅网址或截图发给豆包，粘贴它返回的 JSON 即可自动生成本校专属图标。",
+                        "可以把本校名称、教务网址、常用服务和节次作息一键复制分享给同校同学，或粘贴同学发来的配置直接套用。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                onCopyPrompt()
-                                tipMsg = "已复制豆包提示词！发给豆包后再把回复粘到下方。"
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) { Text("复制豆包提示词", fontSize = 12.sp) }
                         OutlinedButton(
                             onClick = {
                                 onCopyShareJson()
@@ -459,7 +447,7 @@ private fun CustomizeServicesDialog(
                     OutlinedTextField(
                         value = jsonInput,
                         onValueChange = { jsonInput = it; errorMsg = null },
-                        label = { Text("粘贴整套本校配置或豆包服务 JSON") },
+                        label = { Text("粘贴同校同学分享的配置 JSON") },
                         minLines = 3,
                         maxLines = 5,
                         modifier = Modifier.fillMaxWidth()

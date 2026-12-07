@@ -54,6 +54,10 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
             ?.takeIf { it.isNotEmpty() }
             ?.let { JsonOutput.toJson(it) }
             .orEmpty()
+        val hiddenServices = (map["hiddenServiceIds"] as? List<*>)
+            ?.mapNotNull { (it as? String)?.trim()?.lowercase()?.takeIf { s -> s.isNotEmpty() } }
+            ?.joinToString(",")
+            .orEmpty()
 
         val target = outputDir.get().file("com/xingheyuzhuan/shiguangschedule/ui/campus/freeroom/BuildSchoolConfig.kt").asFile
         target.parentFile.mkdirs()
@@ -74,6 +78,7 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
                 const val UPDATE_URL: String = "${escapeKt(updateUrl)}"
                 const val FEEDBACK_URL: String = "${escapeKt(feedbackUrl)}"
                 const val SERVICES_JSON: String = "${escapeKt(servicesJson)}"
+                const val HIDDEN_SERVICES: String = "${escapeKt(hiddenServices)}"
             }
             """.trimIndent() + "\n",
             Charsets.UTF_8,

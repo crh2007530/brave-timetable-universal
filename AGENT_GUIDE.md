@@ -21,6 +21,7 @@
   "portalUrl": "http://portal.jxutcm.edu.cn",
   "libraryUrl": "https://lib.jxutcm.edu.cn",
   "engine": "auto",
+  "hiddenServiceIds": ["net", "cpdaily"],
   "services": [
     { "title": "请销假", "icon": "leave", "url": "https://..." },
     { "title": "体测预约", "icon": "sport", "url": "https://..." }
@@ -37,7 +38,8 @@
 - `portalUrl`（选填）：一网通办 / 信息门户地址，没有可留空 `""`。
 - `libraryUrl`（选填）：图书馆地址，没有可留空 `""`。
 - `engine`（必填）：教务内核，推荐填 `"auto"`（自动识别）；已知内核也可明确填 `"zfsoft"`（新正方 `/jwglxt`）、`"eams"`（树维 `/eams`）、`"qz"`（强智 `/jsxsd`）或 `"web"`（通用网页）。
-- `services`（选填，推荐）：按该校教务网/办事大厅高频功能定制的快捷服务数组（最多 16 项），每项含 `title`（2–6 字）、`icon`（可用代号：`leave`、`sport`、`activity`、`select`、`seat`、`bus`、`repair`、`power`、`calendar`、`lab`、`scholarship`、`mail`、`health`、`map`、`notice`、`jwxt`、`lib`、`score`、`card`、`net`、`link`）、`url`（真实可访问的 `http://` 或 `https://` 网址）。没有真实网址不要编造。
+- `services`（选填，**强烈建议由豆包工作台自动补全**）：根据该校教务网、信息门户、办事大厅的真实高频功能（如请销假、体测预约、第二课堂、图书馆占座、校车、报修、选课中心等）生成的快捷服务数组（最多 16 项）。打包后会直接变成 App 校园页里的原生图标宫格（App 内不会出现任何豆包字样）。每项含 `title`（2–6 字）、`icon`（内置图标代号：`leave`、`sport`、`activity`、`select`、`seat`、`bus`、`repair`、`power`、`calendar`、`lab`、`scholarship`、`mail`、`health`、`map`、`notice`、`jwxt`、`lib`、`score`、`card`、`net`、`link`）、`url`（真实可访问的 `http://` 或 `https://` 网址）。没有真实网址不要编造。
+- `hiddenServiceIds`（选填）：隐藏该校用不到的默认宫格项（可选值：`free`、`ehall`、`lib`、`score`、`card`、`net`、`cpdaily`），例如该校不用今日校园或未配校园网网址时填 `["net", "cpdaily"]`，让打出的专属 APK 只显示本校真实可用的图标。
 - `updateUrl` 与 `feedbackUrl`（选填）：自建版本 JSON 和反馈接口的 HTTPS 地址。默认关闭。
 
 ---

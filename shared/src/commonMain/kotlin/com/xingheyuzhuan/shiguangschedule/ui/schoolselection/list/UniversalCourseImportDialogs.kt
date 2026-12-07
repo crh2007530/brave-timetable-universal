@@ -48,11 +48,11 @@ internal fun PasteCourseTableDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("豆包 AI / 表格万能导入") },
+        title = { Text("表格 / JSON 课表导入") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "可粘贴 Excel 或 WPS 的课表明细，也可粘贴豆包等工具转换的 JSON。导入前请对照原课表核对预览。",
+                    "可粘贴 Excel / WPS 复制的课表明细，也可粘贴标准 JSON 课表数据。导入前请对照原课表核对预览。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -64,7 +64,7 @@ internal fun PasteCourseTableDialog(
                         },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(if (copiedPrompt) "✅ 已复制豆包提示词" else "📋 复制豆包识图提示词")
+                        Text(if (copiedPrompt) "已复制 JSON 格式模板" else "复制 JSON 格式模板")
                     }
                     TextButton(
                         onClick = {
@@ -78,7 +78,7 @@ internal fun PasteCourseTableDialog(
                 }
                 if (copiedPrompt) {
                     Text(
-                        "去豆包上传你的课表截图并发送刚复制的话，等豆包输出 JSON 后整段复制回来点「一键粘贴」。",
+                        "已复制标准 JSON 格式说明，整理好课表 JSON 后直接点「一键粘贴」即可预览导入。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -89,13 +89,13 @@ internal fun PasteCourseTableDialog(
                         text = it
                         invalid = false
                     },
-                    label = { Text("粘贴豆包回复的 JSON 或表格内容") },
+                    label = { Text("粘贴表格内容或课表 JSON") },
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth(),
                     isError = invalid,
                     supportingText = if (invalid) {
-                        { Text("没读到有效课程。如用豆包导入请确保回复包含 JSON；如粘贴表格请连同表头复制。") }
+                        { Text("没读到有效课程。粘贴表格请连同表头一起复制；粘贴 JSON 请确认格式完整。") }
                     } else null,
                 )
             }

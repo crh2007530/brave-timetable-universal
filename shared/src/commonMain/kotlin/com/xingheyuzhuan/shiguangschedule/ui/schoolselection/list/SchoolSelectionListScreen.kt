@@ -399,7 +399,7 @@ fun SchoolSelectionListScreen(
                     TextButton(onClick = { showUrlImport = true }) {
                         Text(stringResource(Res.string.school_import_by_url))
                     }
-                    TextButton(onClick = { showPasteImport = true }) { Text("豆包AI / 表格导入") }
+                    TextButton(onClick = { showPasteImport = true }) { Text("表格 / JSON 导入") }
                 }
 
                 SchoolContent(

@@ -25,7 +25,7 @@ internal data class ServiceShortcut(
     val isCustom: Boolean = false,
 )
 
-/** 内置统一风格的校园服务图标库（供豆包配置或手动点选）。 */
+/** 内置统一风格的校园服务图标库（供 school.json 定制打包或手动点选）。 */
 internal data class ServiceIconOption(
     val key: String,
     val emoji: String,
@@ -99,27 +99,15 @@ internal object CampusServiceIcons {
     }
 }
 
-/** 一键发给豆包，让豆包按本校教务/办事大厅生成自定义服务图标 JSON 的提示词。 */
-internal const val DOUBAO_SERVICES_PROMPT: String = """请根据我发的学校教务网/信息门户/办事大厅（网址或截图），整理出我们学校最常用的校园服务快捷入口，只输出标准 JSON 数组（不要遗漏网址，没有真实网址的不要编造）：
-[
-  { "title": "请销假", "icon": "leave", "url": "https://..." },
-  { "title": "体测预约", "icon": "sport", "url": "https://..." },
-  { "title": "第二课堂", "icon": "activity", "url": "https://..." }
-]
-要求：
-1. title 控制在 2-6 个中文字；
-2. icon 优先从这些代号里选：leave(请销假)、sport(体测)、activity(二课)、select(选课)、seat(占座)、bus(校车)、repair(报修)、power(水电)、calendar(校历)、lab(实验)、scholarship(奖助)、mail(邮箱)、health(校医院)、map(地图)、notice(公告)、jwxt(教务)、lib(图书)、score(成绩)、card(校园卡)、net(校园网)、link(其他)；
-3. url 必须是完整的 http:// 或 https:// 地址，最多列出 12 个本校高频功能。"""
-
 private const val MAX_CUSTOM_SERVICES = 16
 private const val MAX_JSON_CHARS = 50_000
 
 /**
- * 解析豆包 / 用户粘贴 / school.json 注入的自定义服务配置 JSON。
+ * 解析 school.json 注入或用户粘贴的自定义服务配置 JSON。
  * 支持：
  *   - 纯 JSON 数组 `[...]`
  *   - 对象包裹 `{ "services": [...] }`
- *   - 带 ```json 代码块与前后中文说明的豆包整段回复
+ *   - 带 ```json 代码块与前后说明文字的文本
  */
 internal fun parseCustomServicesJson(raw: String): List<ServiceShortcut> {
     if (raw.isBlank() || raw.length > MAX_JSON_CHARS) return emptyList()
@@ -223,8 +211,17 @@ private fun JsonObject.strOf(vararg keys: String): String {
     return ""
 }
 
-/** 按当前学校配置动态生成通用校园服务宫格（全部支持长按自定义网址；school.json 配了 services 时自动附加本校专属功能）。 */
+/** 按当前学校配置动态生成通用校园服务宫格（支持 school.json 注入本校专属服务并隐藏无用默认项）。 */
 internal fun shortcutsForSchool(school: CampusSchoolProfile): List<ServiceShortcut> {
+    val buildHidden = if (school.id == BuildSchoolConfig.ID && BuildSchoolConfig.HIDDEN_SERVICES.isNotBlank()) {
+        BuildSchoolConfig.HIDDEN_SERVICES
+            .split(',')
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() && it != "jwxt" }
+            .toSet()
+    } else {
+        emptySet()
+    }
     val base = listOf(
         ServiceShortcut("jwxt", "教务系统", school.jwxtUrl, "🎓"),
         ServiceShortcut("free", "空闲教室", school.resolvedFreeRoomPageUrl(), "🪑"),
@@ -234,7 +231,8 @@ internal fun shortcutsForSchool(school: CampusSchoolProfile): List<ServiceShortc
         ServiceShortcut("card", "校园卡", school.portalUrl, "💳"),
         ServiceShortcut("net", "校园网", "", "📶"),
         ServiceShortcut("cpdaily", "今日校园", "", "📱", "com.wisedu.cpdaily"),
-    )
+    ).filterNot { it.id in buildHidden }
+
     if (school.id == BuildSchoolConfig.ID && BuildSchoolConfig.SERVICES_JSON.isNotBlank()) {
         val buildExtras = parseCustomServicesJson(BuildSchoolConfig.SERVICES_JSON)
         if (buildExtras.isNotEmpty()) {
