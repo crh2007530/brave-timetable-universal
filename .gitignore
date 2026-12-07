@@ -3,6 +3,7 @@ build/
 .gradle/
 .kotlin/
 .idea/
+.toolchain/
 *.apk
 *.aab
 *.log
