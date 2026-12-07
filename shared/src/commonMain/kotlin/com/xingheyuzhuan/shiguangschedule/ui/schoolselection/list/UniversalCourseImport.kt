@@ -1,6 +1,7 @@
 package com.xingheyuzhuan.shiguangschedule.ui.schoolselection.list
 
 import com.xingheyuzhuan.shiguangschedule.data.model.CourseImportExport.ImportCourseJsonModel
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.isAcademicLoginUrl
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -12,6 +13,47 @@ internal data class UniversalCoursePreview(
     val courses: List<ImportCourseJsonModel>,
     val skippedRows: Int,
 )
+
+internal enum class WebImportFailureStage(
+    val code: String,
+    val title: String,
+    val guidance: String,
+) {
+    NETWORK_ERROR(
+        code = "NETWORK_ERROR",
+        title = "网址打不开",
+        guidance = "请检查是否需要连接校园网或学校 VPN，核对教务网址后返回重试；也可在电脑端打开后复制表格粘贴导入。",
+    ),
+    LOGIN_PAGE(
+        code = "LOGIN_PAGE",
+        title = "还在登录页",
+        guidance = "当前页面仍是登录或统一身份认证页。请先完成登录并进入「个人课表 / 课表明细」页面，再点击「抓取本页」。",
+    ),
+    NO_TABLE_FOUND(
+        code = "NO_TABLE_FOUND",
+        title = "找不到课表",
+        guidance = "当前页面没有检测到课表表格。请确认已点进课表子页面，或点击右上角切换「电脑版」视图后重试。",
+    ),
+    UNSUPPORTED_FORMAT(
+        code = "UNSUPPORTED_FORMAT",
+        title = "读到内容但格式不支持",
+        guidance = "已读到页面表格，但暂无法自动解析出课程。建议切到「课表明细 / 学期课表」页重试，或改用「粘贴表格 / AI JSON」导入。",
+    ),
+}
+
+/** 不含个人隐私的导入诊断摘要（仅记录域名、失败步骤、错误码与浏览模式）。 */
+internal data class WebImportDiagnostic(
+    val stage: WebImportFailureStage,
+    val host: String,
+    val errorCode: String,
+    val desktopMode: Boolean = false,
+) {
+    fun toSafeSummary(): String {
+        val safeHost = host.ifBlank { "unknown" }
+        val mode = if (desktopMode) "desktop" else "mobile"
+        return "[Brave课表导入诊断] host=$safeHost | stage=${stage.code} | code=$errorCode | mode=$mode"
+    }
+}
 
 internal object UniversalCourseImport {
     private const val maxRows = 1000
@@ -47,7 +89,7 @@ internal object UniversalCourseImport {
     )
     private val compactSectionCodePattern = Regex("""\b((?:0[1-9]|1[0-9]|2[0-9]){2,6})\b""")
 
-    /** 一键发给豆包 / AI 的课表识别提示词（配合课表截图，100% 兼容全国所有高校）。 */
+    /** 将课表转换为可导入 JSON 的提示词。 */
     const val DOUBAO_PROMPT: String = """请把我发给你的课表（截图/文字/表格）转换成标准 JSON 数组，只输出 JSON，不要遗漏课程，格式如下：
 [
   {
@@ -78,6 +120,72 @@ internal object UniversalCourseImport {
         val grid = parseGridTables(tables)
         if (grid.courses.isNotEmpty()) return grid
         return detail
+    }
+
+    /**
+     * 解析网页课表并在失败时返回结构化诊断（区分：网址打不开 / 还在登录页 / 找不到课表 / 格式不支持）。
+     * 诊断摘要仅保留域名、失败步骤和错误码，绝不包含路径参数、Cookie 或个人信息。
+     */
+    fun diagnoseWebImport(
+        result: String,
+        pageUrl: String,
+        pageErrorCode: Int? = null,
+        desktopMode: Boolean = false,
+    ): Pair<UniversalCoursePreview, WebImportDiagnostic?> {
+        val host = extractSafeHost(pageUrl)
+        if (pageErrorCode != null) {
+            return UniversalCoursePreview(emptyList(), 0) to WebImportDiagnostic(
+                stage = WebImportFailureStage.NETWORK_ERROR,
+                host = host,
+                errorCode = "ERR_$pageErrorCode",
+                desktopMode = desktopMode,
+            )
+        }
+        val tables = if (result.length <= maxText) {
+            runCatching { Json.decodeFromString<List<List<List<String>>>>(result) }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        val preview = fromWeb(result)
+        if (preview.courses.isNotEmpty()) {
+            return preview to null
+        }
+
+        val hasLoginTableCue = tables.any { table ->
+            val joined = table.take(6).flatten().joinToString(" ")
+            ("密码" in joined && ("用户名" in joined || "学号" in joined || "账号" in joined)) ||
+                "统一身份认证" in joined
+        }
+        val diagnostic = when {
+            isAcademicLoginUrl(pageUrl) || hasLoginTableCue -> WebImportDiagnostic(
+                stage = WebImportFailureStage.LOGIN_PAGE,
+                host = host,
+                errorCode = if (isAcademicLoginUrl(pageUrl)) "LOGIN_URL" else "LOGIN_FORM",
+                desktopMode = desktopMode,
+            )
+            tables.isEmpty() -> WebImportDiagnostic(
+                stage = WebImportFailureStage.NO_TABLE_FOUND,
+                host = host,
+                errorCode = "TABLES_0",
+                desktopMode = desktopMode,
+            )
+            else -> WebImportDiagnostic(
+                stage = WebImportFailureStage.UNSUPPORTED_FORMAT,
+                host = host,
+                errorCode = "TABLES_${tables.size}_SKIPPED_${preview.skippedRows}",
+                desktopMode = desktopMode,
+            )
+        }
+        return preview to diagnostic
+    }
+
+    internal fun extractSafeHost(rawUrl: String): String {
+        val trimmed = rawUrl.trim()
+        val schemeIdx = trimmed.indexOf("://")
+        val afterScheme = if (schemeIdx >= 0) trimmed.substring(schemeIdx + 3) else trimmed
+        val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+        val hostPort = authority.substringAfterLast('@')
+        return hostPort.substringBefore(':').lowercase().take(120)
     }
 
     /**

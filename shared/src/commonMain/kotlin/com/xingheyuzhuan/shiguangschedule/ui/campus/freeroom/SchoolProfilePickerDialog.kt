@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xingheyuzhuan.shiguangschedule.data.campus.device.rememberCampusCredentialStore
 import com.xingheyuzhuan.shiguangschedule.data.repository.SchoolRepository
 import org.koin.mp.KoinPlatform
 import school_index.AdapterCategory
@@ -45,7 +46,9 @@ internal fun SchoolProfilePickerDialog(
     onSelect: (CampusSchoolProfile) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val store = rememberCampusCredentialStore()
     var showCustomForm by remember { mutableStateOf(current.isCustom) }
+    var showBundleDialog by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(if (current.isCustom) current.name else "") }
     var jwxtUrl by remember { mutableStateOf(if (current.isCustom) current.jwxtUrl else "") }
@@ -145,6 +148,27 @@ internal fun SchoolProfilePickerDialog(
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    Surface(
+                        onClick = { showBundleDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                    ) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(
+                                "📦 一键导入 / 分享整套本校配置",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                "粘贴同校同学分享的配置，一次同步教务网址、常用服务和节次作息",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
 
                     Surface(
                         onClick = {
@@ -284,6 +308,18 @@ internal fun SchoolProfilePickerDialog(
             }
         }
     )
+
+    if (showBundleDialog) {
+        SchoolBundleShareDialog(
+            store = store,
+            currentSchool = current,
+            onApplied = { appliedSchool ->
+                showBundleDialog = false
+                onSelect(appliedSchool)
+            },
+            onDismiss = { showBundleDialog = false },
+        )
+    }
 }
 
 @Composable

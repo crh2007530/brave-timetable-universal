@@ -134,6 +134,7 @@ jobs:
             --tests "com.xingheyuzhuan.shiguangschedule.ui.schoolselection.list.UniversalCourseImportTest" \
             --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.UniversalFreeRoomTest" \
             --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.SchoolSelectionRegressionTest" \
+            --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.SchoolConfigBundleTest" \
             --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.services.ServiceShortcutConfigTest" \
             --tests "com.xingheyuzhuan.shiguangschedule.ui.campus.CampusUiDetectionTest" \
             --no-daemon

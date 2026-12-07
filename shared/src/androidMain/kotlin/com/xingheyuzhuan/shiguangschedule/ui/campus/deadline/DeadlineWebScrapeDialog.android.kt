@@ -74,6 +74,7 @@ internal actual fun DeadlineWebScrapeDialog(
     onScraped: (String) -> Unit,
     extractionScript: String?,
     instruction: String,
+    onScrapeContext: ((pageUrl: String, errorCode: Int?, desktopMode: Boolean) -> Unit)?,
 ) {
     val initialUrl = url.ifBlank { "https://www.baidu.com" }
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -83,12 +84,14 @@ internal actual fun DeadlineWebScrapeDialog(
     var mobileUa by remember { mutableStateOf("") }
     var canGoBack by remember { mutableStateOf(false) }
     var pageFailed by remember { mutableStateOf(false) }
+    var lastErrorCode by remember { mutableStateOf<Int?>(null) }
     var certificateError by remember { mutableStateOf<String?>(null) }
 
     fun navigateToInput() {
         val target = resolveAddressInput(addressText)
         addressText = target
         pageFailed = false
+        lastErrorCode = null
         webView?.loadUrl(target)
     }
 
@@ -130,10 +133,18 @@ internal actual fun DeadlineWebScrapeDialog(
                             return@Button
                         }
                         if (pageFailed) {
-                            view.reload()
+                            if (onScrapeContext != null) {
+                                val currentUrl = view.url?.takeIf { it.isNotBlank() } ?: addressText
+                                onScrapeContext(currentUrl, lastErrorCode ?: -1, desktopMode)
+                                onScraped("")
+                                onDismiss()
+                            } else {
+                                view.reload()
+                            }
                             return@Button
                         }
                         status = "正在抓取…"
+                        val currentUrl = view.url?.takeIf { it.isNotBlank() } ?: addressText
                         view.evaluateJavascript(
                             extractionScript ?: "(function(){try{return document.body.innerText}catch(e){return ''}})()"
                         ) { result ->
@@ -142,7 +153,11 @@ internal actual fun DeadlineWebScrapeDialog(
                                 runCatching { Json.decodeFromString<String>(raw) }.getOrNull()
                             }.orEmpty()
                             runCatching { CookieManager.getInstance().flush() }
-                            if (text.isBlank() || text == "null") {
+                            if (onScrapeContext != null) {
+                                onScrapeContext(currentUrl, lastErrorCode, desktopMode)
+                                onScraped(text)
+                                onDismiss()
+                            } else if (text.isBlank() || text == "null") {
                                 status = "没读到内容，请打开对应页面后重试（或切换电脑版）"
                             } else {
                                 onScraped(text)
@@ -150,7 +165,7 @@ internal actual fun DeadlineWebScrapeDialog(
                             }
                         }
                     }
-                ) { Text(if (pageFailed) "重试" else "抓取本页", fontSize = 13.sp) }
+                ) { Text(if (pageFailed) (if (onScrapeContext != null) "查看原因" else "重试") else "抓取本页", fontSize = 13.sp) }
                 TextButton(onClick = onDismiss) { Text("取消", fontSize = 13.sp) }
             }
 
@@ -210,6 +225,7 @@ internal actual fun DeadlineWebScrapeDialog(
                                 addressText = url
                                 canGoBack = view.canGoBack()
                                 pageFailed = false
+                                lastErrorCode = null
                                 status = instruction
                             }
 
@@ -225,7 +241,8 @@ internal actual fun DeadlineWebScrapeDialog(
                             ) {
                                 if (request.isForMainFrame) {
                                     pageFailed = true
-                                    status = "打不开该网址？可在上方地址栏输入学校名搜索教务入口"
+                                    lastErrorCode = error.errorCode
+                                    status = "网址打不开（错误码 ${error.errorCode}），可检查校园网/VPN 或点右侧查看原因"
                                 }
                             }
 
@@ -237,6 +254,7 @@ internal actual fun DeadlineWebScrapeDialog(
                                 handler?.cancel()
                                 certificateError = certificateErrorHost(view, error?.url)
                                 pageFailed = true
+                                lastErrorCode = error?.primaryError ?: -100
                                 status = "网站证书验证失败，请核对学校官方入口"
                             }
                         }

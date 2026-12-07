@@ -20,7 +20,9 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Card
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,9 +51,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -124,8 +128,14 @@ fun SchoolSelectionListScreen(
     var showUrlImport by rememberSaveable { mutableStateOf(false) }
     var webImportUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var showPasteImport by rememberSaveable { mutableStateOf(false) }
-    var showUnrecognizedPage by rememberSaveable { mutableStateOf(false) }
+    var importDiagnostic by remember { mutableStateOf<WebImportDiagnostic?>(null) }
+    var lastScrapeUrl by remember { mutableStateOf("") }
+    var lastScrapeErrorCode by remember { mutableStateOf<Int?>(null) }
+    var lastScrapeDesktopMode by remember { mutableStateOf(false) }
+    var diagnosticCopied by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<UniversalCoursePreview?>(null) }
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
     val campusStore = rememberCampusCredentialStore()
     val schoolRevision = CampusSchoolProfileStore.revision.intValue
     val school = remember(schoolRevision) { CampusSchoolProfileStore.load(campusStore) }
@@ -157,28 +167,75 @@ fun SchoolSelectionListScreen(
             onDismiss = { webImportUrl = null },
             extractionScript = UniversalCourseImport.webScript,
             instruction = "登录本校教务并打开课表页（网格/明细都支持），再点抓取本页。",
+            onScrapeContext = { pageUrl, errorCode, desktopMode ->
+                lastScrapeUrl = pageUrl
+                lastScrapeErrorCode = errorCode
+                lastScrapeDesktopMode = desktopMode
+            },
             onScraped = { result ->
-                val parsed = UniversalCourseImport.fromWeb(result)
-                if (parsed.courses.isEmpty()) showUnrecognizedPage = true else preview = parsed
+                val (parsed, diagnostic) = UniversalCourseImport.diagnoseWebImport(
+                    result = result,
+                    pageUrl = lastScrapeUrl.ifBlank { url },
+                    pageErrorCode = lastScrapeErrorCode,
+                    desktopMode = lastScrapeDesktopMode,
+                )
+                if (parsed.courses.isEmpty()) {
+                    diagnosticCopied = false
+                    importDiagnostic = diagnostic
+                } else {
+                    preview = parsed
+                }
             },
         )
     }
-    if (showUnrecognizedPage) {
+    importDiagnostic?.let { diag ->
         AlertDialog(
-            onDismissRequest = { showUnrecognizedPage = false },
-            title = { Text("没读到课表内容") },
-            text = { Text("请确认已打开课表页面（可尝试切换顶部「电脑版」后再抓取），或直接截图发给豆包用「豆包AI / 表格导入」，100% 兼容全国所有高校。") },
+            onDismissRequest = { importDiagnostic = null },
+            title = { Text("导入未完成：${diag.stage.title}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(diag.stage.guidance, style = MaterialTheme.typography.bodyMedium)
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "诊断摘要（仅含域名、失败步骤和错误码，不含账号隐私）：",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                diag.toSafeSummary(),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(diag.toSafeSummary()))
+                            diagnosticCopied = true
+                        }
+                    ) {
+                        Text(if (diagnosticCopied) "已复制诊断摘要" else "复制诊断摘要")
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    showUnrecognizedPage = false
-                    webImportUrl = school.jwxtUrl
+                    importDiagnostic = null
+                    webImportUrl = lastScrapeUrl.ifBlank { school.jwxtUrl }
                 }) { Text("返回教务网页") }
             },
             dismissButton = {
                 TextButton(onClick = {
-                    showUnrecognizedPage = false
+                    importDiagnostic = null
                     showPasteImport = true
-                }) { Text("粘贴表格") }
+                }) { Text("粘贴表格 / JSON") }
             },
         )
     }

@@ -14,4 +14,5 @@ internal expect fun DeadlineWebScrapeDialog(
     onScraped: (String) -> Unit,
     extractionScript: String? = null,
     instruction: String = "先登录，再打开「待办 / 作业」页",
+    onScrapeContext: ((pageUrl: String, errorCode: Int?, desktopMode: Boolean) -> Unit)? = null,
 )

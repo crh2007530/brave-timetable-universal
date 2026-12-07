@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -45,10 +46,24 @@ import com.xingheyuzhuan.shiguangschedule.data.campus.device.rememberCampusCrede
 import com.xingheyuzhuan.shiguangschedule.ui.campus.diagnostic.CampusUiTestTags
 import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.CampusSchoolProfile
 import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.CampusSchoolProfileStore
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.SchoolConfigBundle
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.applySchoolConfigBundle
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.collectCurrentSchoolBundle
 import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.normalizeSchoolUrl
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.parseSchoolConfigBundle
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.saveTimeSlotsToActiveTable
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.serializeSchoolConfigBundle
+import kotlinx.coroutines.launch
 
-private const val KEY_CUSTOM_SERVICES = "_custom_services"
-private const val KEY_HIDDEN_IDS = "_hidden_ids"
+internal const val KEY_CUSTOM_SERVICES = "_custom_services"
+internal const val KEY_HIDDEN_IDS = "_hidden_ids"
+
+internal fun serviceStoreKey(school: CampusSchoolProfile): String =
+    if (school.isCustom) {
+        "quicklinks_custom_${school.jwxtUrl.trim().lowercase().hashCode().toUInt().toString(16)}"
+    } else {
+        "quicklinks_${school.id}"
+    }
 
 /**
  * 通用常用服务宫格：
@@ -65,14 +80,12 @@ internal fun ServiceShortcutsCard(
     val store = rememberCampusCredentialStore()
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
-    val activeSchool = school ?: remember { CampusSchoolProfileStore.load(store) }
-    val storeKey = if (activeSchool.isCustom) {
-        "quicklinks_custom_${activeSchool.jwxtUrl.trim().lowercase().hashCode().toUInt().toString(16)}"
-    } else {
-        "quicklinks_${activeSchool.id}"
-    }
+    val scope = rememberCoroutineScope()
+    val schoolRevision = CampusSchoolProfileStore.revision.intValue
+    val activeSchool = school ?: remember(schoolRevision) { CampusSchoolProfileStore.load(store) }
+    val storeKey = serviceStoreKey(activeSchool)
 
-    var savedMap by remember(storeKey) { mutableStateOf(store.read(storeKey)) }
+    var savedMap by remember(storeKey, schoolRevision) { mutableStateOf(store.read(storeKey)) }
 
     val hiddenIds = remember(savedMap) {
         savedMap[KEY_HIDDEN_IDS]
@@ -294,8 +307,21 @@ internal fun ServiceShortcutsCard(
                 clipboard.setText(AnnotatedString(DOUBAO_SERVICES_PROMPT))
             },
             onCopyShareJson = {
-                val shareList = shortcuts.filter { it.url.isNotBlank() && it.id != "free" }
-                clipboard.setText(AnnotatedString(serializeCustomServicesJson(shareList)))
+                scope.launch {
+                    val bundle = collectCurrentSchoolBundle(store, activeSchool)
+                    clipboard.setText(AnnotatedString(serializeSchoolConfigBundle(bundle)))
+                }
+            },
+            onImportBundle = { bundle ->
+                scope.launch {
+                    applySchoolConfigBundle(
+                        store = store,
+                        bundle = bundle,
+                        applyTimeSlots = { slots -> saveTimeSlotsToActiveTable(slots) }
+                    )
+                    savedMap = store.read(serviceStoreKey(bundle.school))
+                    showCustomizeDialog = false
+                }
             },
             onAddManual = { title, emoji, url ->
                 val newItem = ServiceShortcut(
@@ -335,6 +361,7 @@ private fun CustomizeServicesDialog(
     hasHiddenOrCustom: Boolean,
     onCopyPrompt: () -> Unit,
     onCopyShareJson: () -> Unit,
+    onImportBundle: (SchoolConfigBundle) -> Unit,
     onAddManual: (title: String, emoji: String, url: String) -> Unit,
     onImportParsed: (parsed: List<ServiceShortcut>, replaceExisting: Boolean) -> Unit,
     onResetDefaults: () -> Unit,
@@ -349,7 +376,10 @@ private fun CustomizeServicesDialog(
 
     var jsonInput by remember { mutableStateOf("") }
     var tipMsg by remember { mutableStateOf<String?>(null) }
-    val parsedPreview = remember(jsonInput) { parseCustomServicesJson(jsonInput) }
+    val bundlePreview = remember(jsonInput) { parseSchoolConfigBundle(jsonInput) }
+    val parsedPreview = remember(jsonInput, bundlePreview) {
+        if (bundlePreview != null) emptyList() else parseCustomServicesJson(jsonInput)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -418,10 +448,10 @@ private fun CustomizeServicesDialog(
                         OutlinedButton(
                             onClick = {
                                 onCopyShareJson()
-                                tipMsg = "已复制本校服务配置，可直接发给同校同学导入。"
+                                tipMsg = "已复制整套本校配置（含学校网址、常用服务和作息时间），发群给同学一键导入！"
                             },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) { Text("分享本校配置", fontSize = 12.sp) }
+                        ) { Text("分享整套本校配置", fontSize = 12.sp) }
                     }
                     tipMsg?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -429,13 +459,19 @@ private fun CustomizeServicesDialog(
                     OutlinedTextField(
                         value = jsonInput,
                         onValueChange = { jsonInput = it; errorMsg = null },
-                        label = { Text("粘贴豆包回复或服务 JSON") },
+                        label = { Text("粘贴整套本校配置或豆包服务 JSON") },
                         minLines = 3,
                         maxLines = 5,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (jsonInput.isNotBlank()) {
-                        if (parsedPreview.isNotEmpty()) {
+                        if (bundlePreview != null) {
+                            Text(
+                                "已识别整套本校配置：${bundlePreview.school.name}（教务 ${bundlePreview.school.jwxtUrl}，${bundlePreview.services.size} 项服务，${bundlePreview.timeSlots.size} 节作息）",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else if (parsedPreview.isNotEmpty()) {
                             val previewText = parsedPreview.take(5).joinToString("、") { "${it.emoji}${it.name}" }
                             Text(
                                 "已识别 ${parsedPreview.size} 项：$previewText" +
@@ -445,7 +481,7 @@ private fun CustomizeServicesDialog(
                             )
                         } else {
                             Text(
-                                "未识别到有效服务（每项需包含名称和 http/https 网址）",
+                                "未识别到有效配置（需包含本校配置或名称+http/https网址）",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -474,6 +510,10 @@ private fun CustomizeServicesDialog(
                         else -> onAddManual(cleanTitle, selectedEmoji, cleanUrl)
                     }
                 }) { Text("添加") }
+            } else if (bundlePreview != null) {
+                Button(
+                    onClick = { onImportBundle(bundlePreview) }
+                ) { Text("确认导入本校配置") }
             } else {
                 Button(
                     enabled = parsedPreview.isNotEmpty(),

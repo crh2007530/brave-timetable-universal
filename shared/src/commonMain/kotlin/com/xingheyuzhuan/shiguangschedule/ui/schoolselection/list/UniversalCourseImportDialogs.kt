@@ -52,7 +52,7 @@ internal fun PasteCourseTableDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "任意学校 100% 通用：把课表截图 + 下方提示词发给豆包（或其他 AI），再把回复粘贴到框里即可；也支持直接粘贴 Excel / WPS 课表。",
+                    "可粘贴 Excel 或 WPS 的课表明细，也可粘贴豆包等工具转换的 JSON。导入前请对照原课表核对预览。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

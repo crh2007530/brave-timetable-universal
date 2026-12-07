@@ -10,4 +10,5 @@ internal actual fun DeadlineWebScrapeDialog(
     onScraped: (String) -> Unit,
     extractionScript: String?,
     instruction: String,
+    onScrapeContext: ((pageUrl: String, errorCode: Int?, desktopMode: Boolean) -> Unit)?,
 ) = Unit
