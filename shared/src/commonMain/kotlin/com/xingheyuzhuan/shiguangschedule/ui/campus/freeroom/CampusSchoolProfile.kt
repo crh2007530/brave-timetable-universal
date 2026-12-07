@@ -74,13 +74,14 @@ internal object PresetSchools {
         if (BuildSchoolConfig.ID != "universal" && BuildSchoolConfig.JWXT_URL.isNotBlank()) {
             val cleanJwxt = normalizeSchoolUrl(BuildSchoolConfig.JWXT_URL)
             if (cleanJwxt.isNotBlank()) {
+                val basePreset = listOf(JXUTCM, CTGU).firstOrNull { it.id == BuildSchoolConfig.ID }
                 CampusSchoolProfile(
                     id = BuildSchoolConfig.ID,
-                    name = BuildSchoolConfig.SCHOOL_NAME.ifBlank { BuildSchoolConfig.APP_NAME },
+                    name = BuildSchoolConfig.SCHOOL_NAME.ifBlank { basePreset?.name ?: BuildSchoolConfig.APP_NAME },
                     jwxtUrl = cleanJwxt,
-                    freeRoomUrl = normalizeSchoolUrl(BuildSchoolConfig.FREE_ROOM_URL),
-                    portalUrl = normalizeSchoolUrl(BuildSchoolConfig.PORTAL_URL),
-                    libraryUrl = normalizeSchoolUrl(BuildSchoolConfig.LIBRARY_URL),
+                    freeRoomUrl = normalizeSchoolUrl(BuildSchoolConfig.FREE_ROOM_URL).ifBlank { basePreset?.freeRoomUrl.orEmpty() },
+                    portalUrl = normalizeSchoolUrl(BuildSchoolConfig.PORTAL_URL).ifBlank { basePreset?.portalUrl.orEmpty() },
+                    libraryUrl = normalizeSchoolUrl(BuildSchoolConfig.LIBRARY_URL).ifBlank { basePreset?.libraryUrl.orEmpty() },
                     engine = AcademicEngine.fromId(BuildSchoolConfig.ENGINE),
                     isCustom = false,
                 )
