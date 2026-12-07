@@ -17,7 +17,7 @@ import com.xingheyuzhuan.shiguangschedule.data.model.AppThemePreset
  * 供 UI 层判断"当前整体是不是深色"，用于换图、Canvas 绘制等场景。
  */
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
-val LocalAppThemePreset = staticCompositionLocalOf { AppThemePreset.DEFAULT }
+val LocalAppThemePreset = staticCompositionLocalOf { AppThemePreset.NAILOONG }
 
 /**
  * 平台能力：获取当前系统深色状态（响应式）。
@@ -68,7 +68,7 @@ fun ShiguangScheduleTheme(
     customLightPrimary: Color = DefaultThemeColor,
     customDarkPrimary: Color = DefaultThemeColor,
     themeMode: AppThemeMode = AppThemeMode.FOLLOW_SYSTEM,
-    themePreset: AppThemePreset = AppThemePreset.DEFAULT,
+    themePreset: AppThemePreset = AppThemePreset.NAILOONG,
     content: @Composable () -> Unit
 ) {
     val baseScheme = if (themePreset == AppThemePreset.NAILOONG) {

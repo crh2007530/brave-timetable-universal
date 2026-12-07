@@ -86,12 +86,12 @@ enum class AppThemeMode(val value: String, val labelRes: StringResource) {
  * 集中管理业务字段、存储键 (Keys) 以及默认值。
  */
 enum class AppThemePreset(val value: String) {
-    DEFAULT("default"),
-    NAILOONG("nailoong");
+    NAILOONG("nailoong"),
+    DEFAULT("default");
 
     companion object {
         fun fromString(value: String?): AppThemePreset =
-            entries.firstOrNull { it.value == value } ?: DEFAULT
+            entries.firstOrNull { it.value == value } ?: NAILOONG
     }
 }
 
@@ -116,7 +116,7 @@ data class AppSettingsModel(
 
     /** 应用主题模式 */
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
-    val themePreset: AppThemePreset = AppThemePreset.DEFAULT,
+    val themePreset: AppThemePreset = AppThemePreset.NAILOONG,
 
     /** 是否开启动态取色 (Material You) */
     val useDynamicColor: Boolean = false,
