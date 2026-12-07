@@ -20,7 +20,11 @@
   "freeRoomUrl": "",
   "portalUrl": "http://portal.jxutcm.edu.cn",
   "libraryUrl": "https://lib.jxutcm.edu.cn",
-  "engine": "auto"
+  "engine": "auto",
+  "services": [
+    { "title": "请销假", "icon": "leave", "url": "https://..." },
+    { "title": "体测预约", "icon": "sport", "url": "https://..." }
+  ]
 }
 ```
 
@@ -33,6 +37,7 @@
 - `portalUrl`（选填）：一网通办 / 信息门户地址，没有可留空 `""`。
 - `libraryUrl`（选填）：图书馆地址，没有可留空 `""`。
 - `engine`（必填）：教务内核，推荐填 `"auto"`（自动识别）；已知内核也可明确填 `"zfsoft"`（新正方 `/jwglxt`）、`"eams"`（树维 `/eams`）、`"qz"`（强智 `/jsxsd`）或 `"web"`（通用网页）。
+- `services`（选填，推荐）：按该校教务网/办事大厅高频功能定制的快捷服务数组（最多 16 项），每项含 `title`（2–6 字）、`icon`（可用代号：`leave`、`sport`、`activity`、`select`、`seat`、`bus`、`repair`、`power`、`calendar`、`lab`、`scholarship`、`mail`、`health`、`map`、`notice`、`jwxt`、`lib`、`score`、`card`、`net`、`link`）、`url`（真实可访问的 `http://` 或 `https://` 网址）。没有真实网址不要编造。
 - `updateUrl` 与 `feedbackUrl`（选填）：自建版本 JSON 和反馈接口的 HTTPS 地址。默认关闭。
 
 ---

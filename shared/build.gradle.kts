@@ -1,3 +1,4 @@
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -49,6 +50,10 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
         val engine = (map["engine"] as? String).orEmpty().trim().lowercase().ifEmpty { "auto" }
         val updateUrl = (map["updateUrl"] as? String).orEmpty().trim()
         val feedbackUrl = (map["feedbackUrl"] as? String).orEmpty().trim()
+        val servicesJson = (map["services"] as? List<*>)
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { JsonOutput.toJson(it) }
+            .orEmpty()
 
         val target = outputDir.get().file("com/xingheyuzhuan/shiguangschedule/ui/campus/freeroom/BuildSchoolConfig.kt").asFile
         target.parentFile.mkdirs()
@@ -68,6 +73,7 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
                 const val ENGINE: String = "${escapeKt(engine)}"
                 const val UPDATE_URL: String = "${escapeKt(updateUrl)}"
                 const val FEEDBACK_URL: String = "${escapeKt(feedbackUrl)}"
+                const val SERVICES_JSON: String = "${escapeKt(servicesJson)}"
             }
             """.trimIndent() + "\n",
             Charsets.UTF_8,

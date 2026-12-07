@@ -60,8 +60,8 @@ android {
         applicationId = "com.brave.timetable.$safeSchoolId"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 60
-        versionName = "0.8.6-$safeSchoolId"
+        versionCode = 61
+        versionName = "0.8.7-$safeSchoolId"
 
         resValue("string", "app_name", configuredAppName)
 
