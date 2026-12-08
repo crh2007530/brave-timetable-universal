@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brave 课表 · 万能高校定制与救砖工作台</title>
+<meta name="description" content="Brave 课表通用版官方在线定制工作台：任意高校教务/门户/快捷入口一键配置、本校配置包 JSON 与 school.json 生成、豆包工作版指令生成、奇葩教务课表万能转换器与适配提报。" />
+<style>
+  :root {
+    --bg-top: #FFFDF5;
+    --bg-mid: #FFF6DA;
+    --bg-bot: #FFECA8;
+    --card: #FFFFFF;
+    --ink: #2A1B05;
+    --ink-sub: #6B4E1E;
+    --ink-muted: #8E7346;
+    --gold: #F59E0B;
+    --gold-deep: #B45309;
+    --gold-soft: #FEF3C7;
+    --blue: #2563EB;
+    --blue-soft: #EFF6FF;
+    --green: #059669;
+    --green-soft: #ECFDF5;
+    --red: #DC2626;
+    --red-soft: #FEF2F2;
+    --dark: #161B26;
+    --dark-card: #1F2636;
+    --border: #EFE1B8;
+    --radius: 20px;
+    --shadow: 0 12px 32px rgba(122, 82, 10, 0.09);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: linear-gradient(170deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font-family: inherit; }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 18px 72px;
+  }
+
+  /* Hero */
+  .hero {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    border: 2px solid var(--border);
+    border-radius: 26px;
+    padding: 26px 28px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .hero-left { max-width: 680px; }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--dark);
+    color: #FDE68A;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 4vw, 34px);
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.25;
+    margin-bottom: 6px;
+  }
+  .hero h1 .hl {
+    background: linear-gradient(transparent 58%, #FFD666 58%);
+    padding: 0 5px;
+    border-radius: 4px;
+  }
+  .hero p {
+    color: var(--ink-sub);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    color: #FFF;
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.28);
+  }
+  .btn-dark {
+    background: var(--dark);
+    color: #FFE58F;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+  }
+  .btn-blue {
+    background: var(--blue);
+    color: #FFF;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+  }
+  .btn-green {
+    background: var(--green);
+    color: #FFF;
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.24);
+  }
+  .btn-outline {
+    background: #FFF;
+    color: var(--ink);
+    border: 1.5px solid #DEC990;
+  }
+  .btn-outline:hover { background: #FFFBF0; }
+  .btn-danger {
+    background: var(--red-soft);
+    color: var(--red);
+    border: 1px solid #FECACA;
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 2px 10px;
+    margin-bottom: 14px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.78);
+    border: 2px solid var(--border);
+    color: var(--ink-sub);
+    padding: 11px 18px;
+    border-radius: 15px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tab-btn.active {
+    background: var(--dark);
+    color: #FDE68A;
+    border-color: var(--dark);
+    box-shadow: 0 8px 20px rgba(22, 27, 38, 0.2);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Grid & Cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .dark-panel {
+    background: var(--dark);
+    color: #F1F5F9;
+    border: 2px solid #2D3748;
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .sub-note {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 14px;
+  }
+
+  /* Presets strip */
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    align-items: center;
+  }
+  .preset-chip {
+    background: #FFF9E6;
+    border: 1.5px solid #F3D17A;
+    color: #78480A;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .preset-chip:hover { background: #FEF3C7; border-color: #F59E0B; }
+
+  /* Forms */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 13px;
+  }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-sub);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .req { color: var(--red); margin-left: 3px; }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #E4D4A7;
+    border-radius: 11px;
+    font-size: 14px;
+    color: var(--ink);
+    background: #FFFDF8;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    background: #FFF;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Mono", monospace; }
+
+  /* Service rows */
+  .svc-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .svc-row {
+    display: grid;
+    grid-template-columns: 120px 130px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    background: #FFFBF0;
+    border: 1.5px solid #F2E2B6;
+    border-radius: 13px;
+    padding: 9px 10px;
+  }
+  @media (max-width: 640px) {
+    .svc-row { grid-template-columns: 1fr 1fr; }
+    .svc-row input.svc-url { grid-column: 1 / -1; }
+  }
+  .svc-row select, .svc-row input {
+    padding: 7px 9px;
+    border: 1.5px solid #E5D4A6;
+    border-radius: 9px;
+    font-size: 13px;
+    background: #FFF;
+  }
+
+  /* Hidden checkboxes */
+  .check-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .check-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFF9EB;
+    border: 1.5px solid #EBD8A7;
+    padding: 6px 11px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-pill input { accent-color: var(--gold-deep); }
+
+  /* Output code boxes */
+  .out-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .out-tab {
+    background: #252E42;
+    color: #CBD5E1;
+    border: 1px solid #38445E;
+    padding: 7px 13px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .out-tab.active {
+    background: #F59E0B;
+    color: #1F1403;
+    border-color: #F59E0B;
+  }
+  .code-box {
+    background: #0F141E;
+    border: 1.5px solid #2A3548;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #E2E8F0;
+    max-height: 360px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-bottom: 12px;
+  }
+  .out-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Phone mini preview */
+  .phone-preview {
+    background: #FFFDF6;
+    border: 4px solid #2A1E0E;
+    border-radius: 26px;
+    padding: 16px;
+    color: var(--ink);
+    margin-top: 16px;
+  }
+  .phone-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .phone-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .phone-tile {
+    background: #FFF6D9;
+    border: 1.5px solid #F4DC94;
+    border-radius: 12px;
+    padding: 9px 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .phone-tile.custom {
+    background: #FFE79F;
+    border-color: #F59E0B;
+  }
+  .phone-tile .em { font-size: 18px; display: block; margin-bottom: 2px; }
+
+  /* Timetable converter table */
+  .course-table-wrap {
+    overflow-x: auto;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    margin-top: 12px;
+  }
+  table.ctbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: #FFF;
+  }
+  table.ctbl th, table.ctbl td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #F3E8C8;
+    text-align: left;
+  }
+  table.ctbl th {
+    background: #FFF8E3;
+    font-weight: 900;
+    color: var(--ink-sub);
+    white-space: nowrap;
+  }
+  .pill-tag {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--gold-soft);
+    color: var(--gold-deep);
+  }
+  .pill-blue { background: var(--blue-soft); color: var(--blue); }
+  .pill-green { background: var(--green-soft); color: var(--green); }
+
+  /* TimeSlot compact grid */
+  .ts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  @media (max-width: 600px) { .ts-grid { grid-template-columns: 1fr; } }
+  .ts-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFBF0;
+    border: 1px solid #EFE0B4;
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .ts-item input {
+    width: 72px;
+    padding: 4px 6px;
+    border: 1px solid #DFC98E;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-family: Consolas, monospace;
+    text-align: center;
+  }
+
+  /* Alert banner */
+  .banner {
+    background: #EFF6FF;
+    border: 1.5px solid #93C5FD;
+    color: #1E3A8A;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .banner.warn { background: #FFFBEB; border-color: #FCD34D; color: #78350F; }
+  .banner.ok { background: #ECFDF5; border-color: #6EE7B7; color: #065F46; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%) translateY(20px);
+    background: #161B26;
+    color: #FDE68A;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: all .22s ease;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .share-banner {
+    display: none;
+    background: linear-gradient(135deg, #059669, #047857);
+    color: #FFF;
+    border-radius: 16px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: 0 10px 24px rgba(5, 150, 105, 0.24);
+  }
+  .share-banner.show { display: flex; }
+
+  .guide-steps {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 720px) { .guide-steps { grid-template-columns: 1fr; } }
+  .guide-card {
+    background: #FFFDF7;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .guide-card h3 { font-size: 16px; font-weight: 900; margin-bottom: 8px; }
+  .guide-card p, .guide-card li { font-size: 13.5px; color: var(--ink-sub); line-height: 1.6; }
+  .guide-card ul { padding-left: 18px; }
+
+  footer {
+    text-align: center;
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-top: 26px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Shared school loaded banner -->
+  <div id="shareBanner" class="share-banner">
+    <div>
+      <strong id="shareBannerTitle">🎉 已自动载入同学分享的本校专属配置！</strong>
+      <div style="font-size:13px; opacity:.92;">直接点右侧复制「本校配置包 JSON」，粘进 Brave 课表通用版即可 1 秒生效～</div>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="copyCurrentBundle()">📋 一键复制本校配置包</button>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-left">
+      <div class="hero-badge">🎓 Brave 课表开源生态 · 永久免费无广告</div>
+      <h1>高校专属课表 <span class="hl">万能定制 &amp; 适配工作台</span></h1>
+      <p>通用版教务导不进去？想加本校请销假/体测入口？把网址填进来，一键生成<b>本校配置包</b>、<b>豆包工作版出包指令</b>、<b>万能课表 JSON</b>，还能直接提报本校适配！</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/crh2007530/brave-timetable-universal" target="_blank" rel="noopener">⭐ 给开源项目点 Star</a>
+      <a class="btn btn-blue" href="http://8.137.101.90:8090/universal" target="_blank" rel="noopener">📱 下载通用版 APK</a>
+      <a class="btn btn-outline" href="https://github.com/crh2007530/brave-timetable-universal/releases/latest" target="_blank" rel="noopener">📦 GitHub 备用下载</a>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="customizer" onclick="switchTab('customizer')">🏫 1. 本校网址定制生成器</button>
+    <button class="tab-btn" data-tab="converter" onclick="switchTab('converter')">🛠️ 2. 教务导不进去救星（万能课表转换）</button>
+    <button class="tab-btn" data-tab="issue" onclick="switchTab('issue')">🐛 3. 提交本校不适配工单</button>
+    <button class="tab-btn" data-tab="guide" onclick="switchTab('guide')">📖 4. 保姆使用指南 &amp; 云端打包</button>
+  </nav>
+
+  <!-- ==================== TAB 1: 本校定制生成器 ==================== -->
+  <section id="tab-customizer" class="tab-panel active">
+    <div class="grid-2">
+      <!-- Left: Form -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>⚙️ 填入你们学校的网址与信息</span>
+            <span class="pill-tag">填完右侧实时生成</span>
+          </div>
+
+          <div class="preset-bar">
+            <span style="font-size:13px;font-weight:800;color:var(--ink-muted);">快速载入示例：</span>
+            <button class="preset-chip" onclick="loadPreset('ctgu')">三峡大学</button>
+            <button class="preset-chip" onclick="loadPreset('jxutcm')">江西中医药大学</button>
+            <button class="preset-chip" onclick="loadPreset('xatu')">西安工业大学</button>
+            <button class="preset-chip" onclick="loadPreset('blank')">✨ 清空自定义</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>学校完整名称 <span class="req">*</span></label>
+              <input id="f_schoolName" placeholder="例如：三峡大学" oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>桌面 App 名称（打独立包用）</label>
+              <input id="f_appName" placeholder="例如：三峡大学课表" oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>学校英文缩写 ID（仅小写字母/数字）</label>
+              <input id="f_id" class="mono" placeholder="例如：ctgu" oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>教务系统类型</label>
+              <select id="f_engine" onchange="syncAll()">
+                <option value="auto">auto · 自动识别（推荐）</option>
+                <option value="zfsoft">zfsoft · 新正方教务 (/jwglxt)</option>
+                <option value="qz">qz · 强智教务 (/jsxsd)</option>
+                <option value="eams">eams · 树维教务 (/eams)</option>
+                <option value="web">web · 通用网页/自研/WebVPN</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label>教务处登录网址 <span class="req">*</span> <span style="font-weight:600;color:var(--ink-muted);">支持校园网 / WebVPN / 统一身份认证</span></label>
+              <input id="f_jwxtUrl" class="mono" placeholder="https://jwgl.你的学校.edu.cn/" oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>查课表专属网址（选填 · 若课表页有独立链接）</label>
+              <input id="f_courseUrl" class="mono" placeholder="https://jwgl.xxx.edu.cn/kbcx/..." oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>考试 / 座位号查询网址（选填 · 若考试有独立链接）</label>
+              <input id="f_examUrl" class="mono" placeholder="https://jwgl.xxx.edu.cn/kwgl/..." oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>空教室查询网址（选填 · 留空自动推导）</label>
+              <input id="f_freeRoomUrl" class="mono" placeholder="https://jwgl.xxx.edu.cn/cdjy/..." oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>查成绩网址（选填）</label>
+              <input id="f_scoreUrl" class="mono" placeholder="https://jwgl.xxx.edu.cn/cjcx/..." oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>一网通办 / 信息门户网址（选填）</label>
+              <input id="f_portalUrl" class="mono" placeholder="https://ehall.xxx.edu.cn/" oninput="syncAll()" />
+            </div>
+            <div class="field">
+              <label>图书馆网址（选填）</label>
+              <input id="f_libraryUrl" class="mono" placeholder="https://lib.xxx.edu.cn/" oninput="syncAll()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Deep Adaptation Mode -->
+        <div class="card" style="border-color:#93C5FD; background:#F8FBFF;">
+          <div class="card-title" style="color:#1E3A8A;">
+            <span>🩺 遇到教务导不进去？开启「豆包深度定向适配」</span>
+            <label style="font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1D4ED8;">
+              <input type="checkbox" id="f_deepAdapt" checked onchange="syncAll()" /> 注入深度适配代码指引
+            </label>
+          </div>
+          <p class="sub-note" style="color:#3B5998;">勾选你们学校遇到的具体不适配问题，右侧生成的「豆包工作版万能公式」会自动告诉豆包要改哪几个 Kotlin 解析文件、怎么定向适配你们学校的专属教务并自动跑单测出包！</p>
+          <div class="check-group" id="adaptIssuesGroup" style="margin-bottom:12px;">
+            <label class="check-pill"><input type="checkbox" value="课表导不进去/抓取为空" onchange="syncAll()" /><span>📅 课表导不进去</span></label>
+            <label class="check-pill"><input type="checkbox" value="考试时间与座位号无法导入" onchange="syncAll()" /><span>📝 考试/座位号导不进</span></label>
+            <label class="check-pill"><input type="checkbox" value="空教室无法查询或路径不匹配" onchange="syncAll()" /><span>🪑 空教室查不了</span></label>
+            <label class="check-pill"><input type="checkbox" value="需要WebVPN或统一认证/多级跳转" onchange="syncAll()" /><span>🔐 WebVPN/统一认证</span></label>
+            <label class="check-pill"><input type="checkbox" value="课表周次/节次/单双周解析错位" onchange="syncAll()" /><span>🧩 周次/节次错位</span></label>
+          </div>
+          <div class="field">
+            <label>粘贴 App 脱敏诊断信息 / 教务页面结构说明（选填，填了豆包修得更准！）</label>
+            <textarea id="f_adaptNote" rows="2" placeholder="例如：[Brave课表导入诊断] host=... | stage=NO_TABLE_FOUND，或说明：我们学校课表在 iframe 里，考试座位号列名叫『座号』...（切勿填学号密码）" oninput="syncAll()"></textarea>
+          </div>
+        </div>
+
+        <!-- Custom Services -->
+        <div class="card">
+          <div class="card-title">
+            <span>🧩 本校专属校园宫格（最多 16 项）</span>
+            <button class="btn btn-outline btn-sm" onclick="addServiceRow()">＋ 添加一个入口</button>
+          </div>
+          <p class="sub-note">把你们学校常用的「请销假、体测预约、第二课堂、图书馆占座、校车、电费」网址加进来，App 首页会直接变成原生图标宫格！</p>
+          <div id="svcList" class="svc-list"></div>
+
+          <div style="margin-top:14px;">
+            <div style="font-size:13px;font-weight:800;color:var(--ink-sub);margin-bottom:8px;">🙈 隐藏本校用不到的默认图标（勾选即隐藏）：</div>
+            <div class="check-group" id="hiddenGroup"></div>
+          </div>
+        </div>
+
+        <!-- Time Slots -->
+        <div class="card">
+          <div class="card-title">
+            <span>⏰ 本校上下课作息时间（选填，写入配置包）</span>
+            <label style="font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="f_includeTimeSlots" checked onchange="syncAll()" /> 随配置包一同导出
+            </label>
+          </div>
+          <div id="tsGrid" class="ts-grid"></div>
+        </div>
+      </div>
+
+      <!-- Right: Live Outputs -->
+      <div>
+        <div class="dark-panel" style="position:sticky; top:16px;">
+          <div class="card-title" style="color:#FFF;">
+            <span>✨ 实时生成结果（4 种用法任选）</span>
+          </div>
+
+          <div class="out-tabs">
+            <button class="out-tab active" data-out="doubaoLocal" onclick="switchOutTab('doubaoLocal')">🤖 豆包万能公式(本地直出)</button>
+            <button class="out-tab" data-out="doubaoCloud" onclick="switchOutTab('doubaoCloud')">☁️ 豆包公式(云端打包)</button>
+            <button class="out-tab" data-out="bundle" onclick="switchOutTab('bundle')">📦 本校配置包 JSON</button>
+            <button class="out-tab" data-out="school" onclick="switchOutTab('school')">📄 school.json</button>
+          </div>
+
+          <div id="outHint" style="font-size:13px;color:#93C5FD;margin-bottom:10px;"></div>
+          <pre id="outCode" class="code-box"></pre>
+
+          <div class="out-actions">
+            <button class="btn btn-primary btn-sm" onclick="copyActiveOutput()">📋 一键复制</button>
+            <button class="btn btn-blue btn-sm" onclick="downloadActiveOutput()">⬇️ 下载文件</button>
+            <button class="btn btn-green btn-sm" onclick="copyShareUrl()">🔗 生成本校分享链接</button>
+          </div>
+
+          <!-- Phone live preview -->
+          <div class="phone-preview">
+            <div class="phone-header">
+              <div>
+                <div style="font-size:11px;color:#8A6216;font-weight:800;">奶油黄默认主题 · 效果预览</div>
+                <div id="pvAppName" style="font-size:18px;font-weight:900;">三峡大学课表</div>
+              </div>
+              <span class="pill-tag" id="pvSchoolName">三峡大学</span>
+            </div>
+            <div id="pvGrid" class="phone-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 万能课表转换器 ==================== -->
+  <section id="tab-converter" class="tab-panel">
+    <div class="banner ok">
+      💡 <b>专治一切“教务处导不进去”！</b>不管你学校是奇葩验证码、内网教务、PDF/Excel 课表，还是只有一张手机截图，都能在这里转成 <b>Brave 课表标准 JSON</b>，发手机点「从 JSON 导入」100% 成功！
+    </div>
+
+    <div class="grid-2">
+      <!-- Left: Parse inputs -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>📋 方式 A：直接粘贴教务网页文字 / 表格文本</span>
+            <button class="btn btn-outline btn-sm" onclick="fillSampleRawText()">填入示例测试</button>
+          </div>
+          <p class="sub-note">电脑登录学校教务 → 打开课表页按 <b>Ctrl+A 全选复制</b>（或从 Excel 复制）→ 粘到下面点「智能识别」，自动提取课程名、星期、节次、周次、教室和老师！</p>
+          <div class="field">
+            <textarea id="rawCourseText" rows="7" placeholder="粘贴课表文本，每行一门课或直接粘贴教务表格文字，例如：
+高等数学 | 张三 | 教A-302 | 周一 1-2节 | 1-16周
+大学英语 周三 第3-4节 1-16周(双) 逸夫楼201 李老师
+数据结构与算法 星期五 5-6节 1-12周 实验楼405 王教授"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="parseRawCourses()">⚡ 智能解析到右侧课表</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('rawCourseText').value=''">清空文本</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🤖 方式 B：只有课表截图？让豆包 AI 帮你识别！</span>
+            <button class="btn btn-blue btn-sm" onclick="copyImageToJsonPrompt()">📋 复制截图识别提示词</button>
+          </div>
+          <p class="sub-note">① 点右上角复制提示词 → ② 把课表截图 + 提示词发给豆包（手机/电脑都能用）→ ③ 把豆包回复的 JSON 粘进下方输入框点「解析导入」即可预览和微调！</p>
+          <div class="field">
+            <textarea id="aiJsonInput" class="mono" rows="5" placeholder='粘贴豆包生成的 JSON（含 ```json 代码块也没关系，自动提取）...'></textarea>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="importAiJson()">📥 解析豆包 JSON 到右侧课表</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>➕ 方式 C：手动补录一门课</span></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>课程名 <span class="req">*</span></label>
+              <input id="m_name" placeholder="例如：高等数学" />
+            </div>
+            <div class="field">
+              <label>老师</label>
+              <input id="m_teacher" placeholder="例如：张老师" />
+            </div>
+            <div class="field">
+              <label>教室地点</label>
+              <input id="m_position" placeholder="例如：教A-302" />
+            </div>
+            <div class="field">
+              <label>星期</label>
+              <select id="m_day">
+                <option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option>
+                <option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option><option value="7">星期日</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>开始节次 ~ 结束节次</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="m_start" type="number" min="1" max="20" value="1" />
+                <span>~</span>
+                <input id="m_end" type="number" min="1" max="20" value="2" />
+              </div>
+            </div>
+            <div class="field">
+              <label>上课周次（如 1-16 或 1-15单）</label>
+              <input id="m_weeks" value="1-16" placeholder="1-16 或 1-8,10-16 或 1-15单" />
+            </div>
+          </div>
+          <button class="btn btn-dark btn-sm" style="margin-top:12px;" onclick="addManualCourse()">➕ 添加到课表</button>
+        </div>
+      </div>
+
+      <!-- Right: Course List & Export -->
+      <div>
+        <div class="card" style="position:sticky; top:16px;">
+          <div class="card-title">
+            <span>📅 已识别课程预览（<span id="courseCount">0</span> 门）</span>
+            <button class="btn btn-danger" onclick="clearCourses()">清空全部</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="field">
+              <label>开学第一周周一日期</label>
+              <input id="c_startDate" type="date" value="2026-09-07" />
+            </div>
+            <div class="field">
+              <label>本学期总周数</label>
+              <input id="c_totalWeeks" type="number" min="1" max="30" value="20" />
+            </div>
+          </div>
+
+          <div class="course-table-wrap">
+            <table class="ctbl">
+              <thead>
+                <tr><th>课程名</th><th>时间</th><th>周次</th><th>地点/老师</th><th>操作</th></tr>
+              </thead>
+              <tbody id="courseTbody">
+                <tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:24px;">还没有课程，请在左侧粘贴教务文本、豆包 JSON 或手动添加～</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+            <button class="btn btn-primary" onclick="downloadCourseJson()">⬇️ 导出 Brave 课表 JSON 文件</button>
+            <button class="btn btn-outline" onclick="copyCourseJson()">📋 复制课表 JSON 文本</button>
+          </div>
+          <p class="sub-note" style="margin-top:10px;margin-bottom:0;">
+            📱 导入方法：把下载的 <code>brave-courses.json</code> 发微信/QQ 到手机 → 打开 Brave 课表 → <b>设置/更多 → 课表导入导出 → 从 JSON 文件导入</b>，秒出完整周课表！
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: 提交本校不适配工单 ==================== -->
+  <section id="tab-issue" class="tab-panel">
+    <div class="card" style="max-width:820px;margin:0 auto;">
+      <div class="card-title">
+        <span>🐛 提交「本校教务不适配 / 希望加入官方预设」工单</span>
+        <span class="pill-tag pill-blue">直达 GitHub Issues</span>
+      </div>
+      <div class="banner warn">
+        🔒 <b>隐私保护提醒：</b>请绝对不要填写你的学号、密码或个人 Cookie！App 导入失败时点击「复制诊断信息」生成的诊断串已自动脱敏，可以放心粘贴。
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>学校名称 <span class="req">*</span></label>
+          <input id="i_school" placeholder="例如：武汉理工大学" />
+        </div>
+        <div class="field">
+          <label>遇到的问题类型</label>
+          <select id="i_problem">
+            <option value="教务登录进去但抓不到课表">教务登录进去但抓不到课表</option>
+            <option value="教务网址打不开 / 证书或跳转异常">教务网址打不开 / 证书或跳转异常</option>
+            <option value="课表导进去了但周次/节次错位">课表导进去了但周次/节次错位</option>
+            <option value="考试信息/座位号或空教室无法获取">考试信息/座位号或空教室无法获取</option>
+            <option value="申请把我配好的本校配置收录进官方预设">申请把我配好的本校配置收录进官方预设</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>学校官方教务网址 / WebVPN 网址 <span class="req">*</span></label>
+          <input id="i_url" class="mono" placeholder="https://jwgl.xxx.edu.cn/" />
+        </div>
+        <div class="field full">
+          <label>粘贴 App 复制的脱敏诊断信息（选填，超级有助于排查！）</label>
+          <textarea id="i_diag" class="mono" rows="3" placeholder="[Brave课表导入诊断] host=... | stage=... | code=... | mode=..."></textarea>
+        </div>
+        <div class="field full">
+          <label>补充说明（比如是否需要校园网、教务是什么系统、希望加哪些校园入口）</label>
+          <textarea id="i_detail" rows="3" placeholder="例如：需要连校内 Wi-Fi 或先登统一身份认证，教务页面里课表在一个弹窗/iframe 里..."></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openGithubIssue()">🚀 一键跳转到 GitHub 提交适配申请</button>
+        <button class="btn btn-outline" onclick="copyIssueMarkdown()">📋 没 GitHub 账号？复制反馈文本发评论区</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: 使用指南 & 云端打包 ==================== -->
+  <section id="tab-guide" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><span>🚀 3 条路解决所有高校定制需求</span></div>
+      <div class="guide-steps">
+        <div class="guide-card">
+          <h3>⚡ 方式 1：30 秒最懒法（配置包 JSON）</h3>
+          <ul>
+            <li>先装好现成的 <b>Brave 课表通用版 APK</b>。</li>
+            <li>在本网页「第 1 栏」填好本校教务与校园入口，复制 <b>本校配置包 JSON</b>（或点「生成本校分享链接」发班群）。</li>
+            <li>打开 App → 点右上角校名 → <b>「一键导入/分享本校配置」</b>粘进去，1 秒全校生效！</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>🤖 方式 2：豆包工作版直接生成独立专属 APK</h3>
+          <ul>
+            <li>在本网页「第 1 栏」填好网址，切换到 <b>「🤖 豆包指令」</b> 一键复制。</li>
+            <li>打开电脑端 <b>豆包工作版（工作任务 · 本地电脑）</b>，选中开源源码文件夹把指令发给豆包。</li>
+            <li>路线 A 豆包自动配绿色环境本地直出 <code>.apk</code>；路线 B 推回你 Fork 的仓库由 GitHub Actions 免费云端打包！</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>🛠️ 方式 3：奇葩教务导不进去终极解法</h3>
+          <ul>
+            <li>切换到本网页「第 2 栏：万能课表转换器」。</li>
+            <li>直接粘贴教务网页复制的文本，或者把课表截图发给豆包转 JSON 后粘回来预览。</li>
+            <li>导出标准 <code>brave-courses.json</code>，在 App 内点 <b>「从 JSON 文件导入」</b>，100% 搞定！</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>☁️ 直达开源仓库 &amp; 云端打包入口</h3>
+          <p style="margin-bottom:10px;">完全开源透明，零广告零收集隐私，欢迎点亮 <b>⭐ Star</b> 支持持续适配更多高校！</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-dark btn-sm" href="https://github.com/crh2007530/brave-timetable-universal" target="_blank" rel="noopener">⭐ 开源仓库主页</a>
+            <a class="btn btn-green btn-sm" href="https://github.com/crh2007530/brave-timetable-universal/actions/workflows/build-school-apk.yml" target="_blank" rel="noopener">▶ Actions 云端打包页</a>
+            <a class="btn btn-outline btn-sm" href="https://github.com/crh2007530/brave-timetable-universal/archive/refs/heads/main.zip" target="_blank" rel="noopener">📦 免登录下载源码 ZIP</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Brave 课表开源通用版 · 纯前端本地运行（所有网址与课表数据仅在你的浏览器处理，不上传任何服务器）·
+    <a href="https://github.com/crh2007530/brave-timetable-universal" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:800;">GitHub 开源仓库</a>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ================= 常量定义（100% 与 Android 源码同步） =================
+const ICON_OPTIONS = [
+  { key: 'leave', emoji: '📝', label: '请销假' },
+  { key: 'sport', emoji: '🏃', label: '体测' },
+  { key: 'activity', emoji: '🏅', label: '二课' },
+  { key: 'select', emoji: '🎯', label: '选课' },
+  { key: 'seat', emoji: '💺', label: '占座' },
+  { key: 'bus', emoji: '🚌', label: '校车' },
+  { key: 'repair', emoji: '🔧', label: '报修' },
+  { key: 'power', emoji: '⚡', label: '水电' },
+  { key: 'calendar', emoji: '📅', label: '校历' },
+  { key: 'lab', emoji: '🧪', label: '实验' },
+  { key: 'scholarship', emoji: '🏆', label: '奖助' },
+  { key: 'mail', emoji: '✉️', label: '邮箱' },
+  { key: 'health', emoji: '🏥', label: '校医院' },
+  { key: 'map', emoji: '🗺️', label: '地图' },
+  { key: 'notice', emoji: '📢', label: '公告' },
+  { key: 'jwxt', emoji: '🎓', label: '教务' },
+  { key: 'free', emoji: '🪑', label: '空教室' },
+  { key: 'portal', emoji: '🏫', label: '门户' },
+  { key: 'lib', emoji: '📚', label: '图书' },
+  { key: 'score', emoji: '📊', label: '成绩' },
+  { key: 'card', emoji: '💳', label: '校园卡' },
+  { key: 'net', emoji: '📶', label: '校园网' },
+  { key: 'app', emoji: '📱', label: '应用' },
+  { key: 'link', emoji: '🔗', label: '其他' }
+];
+
+const BUILTIN_SERVICES = [
+  { id: 'free', name: '空教室', emoji: '🪑' },
+  { id: 'ehall', name: '办事大厅', emoji: '🏫' },
+  { id: 'lib', name: '图书馆', emoji: '📚' },
+  { id: 'score', name: '查成绩', emoji: '📊' },
+  { id: 'card', name: '校园卡', emoji: '💳' },
+  { id: 'net', name: '校园网', emoji: '📶' },
+  { id: 'cpdaily', name: '今日校园', emoji: '📱' }
+];
+
+const DEFAULT_TIME_SLOTS = [
+  { number: 1, startTime: '08:00', endTime: '08:45' },
+  { number: 2, startTime: '08:55', endTime: '09:40' },
+  { number: 3, startTime: '10:00', endTime: '10:45' },
+  { number: 4, startTime: '10:55', endTime: '11:40' },
+  { number: 5, startTime: '14:00', endTime: '14:45' },
+  { number: 6, startTime: '14:55', endTime: '15:40' },
+  { number: 7, startTime: '16:00', endTime: '16:45' },
+  { number: 8, startTime: '16:55', endTime: '17:40' },
+  { number: 9, startTime: '19:00', endTime: '19:45' },
+  { number: 10, startTime: '19:55', endTime: '20:40' },
+  { number: 11, startTime: '20:50', endTime: '21:35' },
+  { number: 12, startTime: '21:45', endTime: '22:30' }
+];
+
+const PRESETS = {
+  ctgu: {
+    id: 'ctgu',
+    appName: '三峡大学课表',
+    schoolName: '三峡大学',
+    jwxtUrl: 'http://jwxt.ctgu.edu.cn/',
+    portalUrl: 'https://portal.ctgu.edu.cn/',
+    libraryUrl: 'https://lib.ctgu.edu.cn/',
+    freeRoomUrl: '',
+    engine: 'auto',
+    hiddenServiceIds: ['net', 'cpdaily'],
+    services: [
+      { title: '请销假', icon: 'leave', url: 'https://portal.ctgu.edu.cn/' },
+      { title: '体测预约', icon: 'sport', url: 'http://jwxt.ctgu.edu.cn/' }
+    ]
+  },
+  jxutcm: {
+    id: 'jxutcm',
+    appName: '江中医课表',
+    schoolName: '江西中医药大学',
+    jwxtUrl: 'https://jiaowu.jxutcm.edu.cn/',
+    portalUrl: 'http://portal.jxutcm.edu.cn/',
+    libraryUrl: 'https://lib.jxutcm.edu.cn/',
+    freeRoomUrl: '',
+    engine: 'auto',
+    hiddenServiceIds: ['net', 'cpdaily'],
+    services: [
+      { title: '信息门户', icon: 'portal', url: 'http://portal.jxutcm.edu.cn/' }
+    ]
+  },
+  xatu: {
+    id: 'xatu',
+    appName: '西安工业课表',
+    schoolName: '西安工业大学',
+    jwxtUrl: 'https://jwgl.xatu.edu.cn/',
+    portalUrl: 'https://ehall.xatu.edu.cn/',
+    libraryUrl: 'https://lib.xatu.edu.cn/',
+    freeRoomUrl: '',
+    engine: 'zfsoft',
+    hiddenServiceIds: [],
+    services: [
+      { title: '办事大厅', icon: 'portal', url: 'https://ehall.xatu.edu.cn/' }
+    ]
+  },
+  blank: {
+    id: '',
+    appName: '',
+    schoolName: '',
+    jwxtUrl: '',
+    portalUrl: '',
+    libraryUrl: '',
+    freeRoomUrl: '',
+    engine: 'auto',
+    hiddenServiceIds: ['net', 'cpdaily'],
+    services: []
+  }
+};
+
+let servicesState = [];
+let hiddenState = new Set(['net', 'cpdaily']);
+let timeSlotsState = DEFAULT_TIME_SLOTS.map(x => ({ ...x }));
+let activeOutTab = 'doubaoLocal';
+let coursesState = [];
+
+// ================= Toast & Tabs =================
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+function switchOutTab(name) {
+  activeOutTab = name;
+  document.querySelectorAll('.out-tab').forEach(b => b.classList.toggle('active', b.dataset.out === name));
+  renderOutput();
+}
+
+// ================= Render UI Builders =================
+function renderHiddenCheckboxes() {
+  const wrap = document.getElementById('hiddenGroup');
+  wrap.innerHTML = BUILTIN_SERVICES.map(item => `
+    <label class="check-pill">
+      <input type="checkbox" ${hiddenState.has(item.id) ? 'checked' : ''} onchange="toggleHidden('${item.id}', this.checked)" />
+      <span>${item.emoji} ${item.name}</span>
+    </label>
+  `).join('');
+}
+
+function toggleHidden(id, checked) {
+  if (checked) hiddenState.add(id); else hiddenState.delete(id);
+  syncAll();
+}
+
+function renderServiceRows() {
+  const wrap = document.getElementById('svcList');
+  if (!servicesState.length) {
+    wrap.innerHTML = '<div style="font-size:13px;color:var(--ink-muted);padding:8px 2px;">暂无自定义入口，点击右上角「＋ 添加一个入口」即可为本校定制特色图标。</div>';
+    return;
+  }
+  wrap.innerHTML = servicesState.map((svc, idx) => `
+    <div class="svc-row">
+      <select onchange="updateService(${idx}, 'icon', this.value)">
+        ${ICON_OPTIONS.map(o => `<option value="${o.key}" ${o.key === svc.icon ? 'selected' : ''}>${o.emoji} ${o.label}</option>`).join('')}
+      </select>
+      <input value="${escapeHtml(svc.title)}" placeholder="名称(2~6字)" maxlength="10" oninput="updateService(${idx}, 'title', this.value)" />
+      <input class="svc-url mono" value="${escapeHtml(svc.url)}" placeholder="https://..." oninput="updateService(${idx}, 'url', this.value)" />
+      <button class="btn btn-danger" onclick="removeService(${idx})">删</button>
+    </div>
+  `).join('');
+}
+
+function addServiceRow(preset) {
+  if (servicesState.length >= 16) return showToast('最多支持添加 16 个自定义入口');
+  servicesState.push(preset || { title: '', icon: 'leave', url: '' });
+  renderServiceRows();
+  syncAll();
+}
+
+function updateService(idx, key, val) {
+  servicesState[idx][key] = val;
+  syncAll();
+}
+
+function removeService(idx) {
+  servicesState.splice(idx, 1);
+  renderServiceRows();
+  syncAll();
+}
+
+function renderTimeSlots() {
+  const wrap = document.getElementById('tsGrid');
+  wrap.innerHTML = timeSlotsState.map((s, idx) => `
+    <div class="ts-item">
+      <span style="min-width:44px;">第${s.number}节</span>
+      <input value="${s.startTime}" onchange="updateTimeSlot(${idx}, 'startTime', this.value)" />
+      <span>-</span>
+      <input value="${s.endTime}" onchange="updateTimeSlot(${idx}, 'endTime', this.value)" />
+    </div>
+  `).join('');
+}
+
+function updateTimeSlot(idx, key, val) {
+  const clean = val.trim();
+  if (/^([01]\d|2[0-3]):([0-5]\d)$/.test(clean)) {
+    timeSlotsState[idx][key] = clean;
+    syncAll();
+  } else {
+    showToast('时间格式需为 HH:MM，例如 08:00');
+    renderTimeSlots();
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function normalizeUrl(raw) {
+  const t = (raw || '').trim();
+  if (!t) return '';
+  if (/^https?:\/\//i.test(t)) return t;
+  return 'https://' + t;
+}
+
+function safeId(raw) {
+  const s = (raw || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!s) return 'myschool';
+  return /^[a-z]/.test(s) ? s.slice(0, 24) : ('s' + s).slice(0, 24);
+}
+
+// ================= Config Model Generation =================
+function readFormConfig() {
+  const schoolName = document.getElementById('f_schoolName').value.trim() || '我的学校';
+  const appName = document.getElementById('f_appName').value.trim() || (schoolName.slice(0, 6) + '课表');
+  const id = safeId(document.getElementById('f_id').value);
+  const jwxtUrl = normalizeUrl(document.getElementById('f_jwxtUrl').value);
+  const courseUrl = normalizeUrl(document.getElementById('f_courseUrl').value);
+  const examUrl = normalizeUrl(document.getElementById('f_examUrl').value);
+  const freeRoomUrl = normalizeUrl(document.getElementById('f_freeRoomUrl').value);
+  const scoreUrl = normalizeUrl(document.getElementById('f_scoreUrl').value);
+  const portalUrl = normalizeUrl(document.getElementById('f_portalUrl').value);
+  const libraryUrl = normalizeUrl(document.getElementById('f_libraryUrl').value);
+  const engine = document.getElementById('f_engine').value || 'auto';
+  const deepAdapt = document.getElementById('f_deepAdapt').checked;
+  const adaptIssues = Array.from(document.querySelectorAll('#adaptIssuesGroup input:checked')).map(el => el.value);
+  const adaptNote = document.getElementById('f_adaptNote').value.trim();
+
+  const extraServices = [];
+  if (courseUrl) extraServices.push({ title: '直达课表页', icon: 'calendar', url: courseUrl });
+  if (examUrl) extraServices.push({ title: '考试查询', icon: 'notice', url: examUrl });
+  if (scoreUrl) extraServices.push({ title: '查成绩', icon: 'score', url: scoreUrl });
+
+  const cleanServices = [...extraServices, ...servicesState]
+    .filter(s => s.title.trim() && normalizeUrl(s.url))
+    .filter((s, idx, arr) => arr.findIndex(x => x.title.trim() === s.title.trim() && normalizeUrl(x.url) === normalizeUrl(s.url)) === idx)
+    .slice(0, 16)
+    .map((s, i) => ({
+      id: `svc_${s.icon}_${i + 1}`,
+      title: s.title.trim(),
+      icon: s.icon || 'link',
+      url: normalizeUrl(s.url)
+    }));
+  const hiddenServiceIds = Array.from(hiddenState).sort();
+  const includeTimeSlots = document.getElementById('f_includeTimeSlots').checked;
+  return {
+    id, appName, schoolName, jwxtUrl, courseUrl, examUrl, freeRoomUrl, scoreUrl, portalUrl, libraryUrl,
+    engine, services: cleanServices, hiddenServiceIds, includeTimeSlots, deepAdapt, adaptIssues, adaptNote
+  };
+}
+
+function buildBundleObject(cfg) {
+  const obj = {
+    type: 'brave_school_bundle',
+    version: 1,
+    id: cfg.id,
+    schoolName: cfg.schoolName,
+    jwxtUrl: cfg.jwxtUrl || 'https://jwgl.example.edu.cn/'
+  };
+  if (cfg.freeRoomUrl) obj.freeRoomUrl = cfg.freeRoomUrl;
+  if (cfg.portalUrl) obj.portalUrl = cfg.portalUrl;
+  if (cfg.libraryUrl) obj.libraryUrl = cfg.libraryUrl;
+  obj.engine = cfg.engine;
+  if (cfg.services.length) obj.services = cfg.services;
+  if (cfg.hiddenServiceIds.length) obj.hiddenServiceIds = cfg.hiddenServiceIds;
+  if (cfg.includeTimeSlots) obj.timeSlots = timeSlotsState;
+  return obj;
+}
+
+function buildSchoolJsonObject(cfg) {
+  const obj = {
+    id: cfg.id,
+    appName: cfg.appName,
+    schoolName: cfg.schoolName,
+    jwxtUrl: cfg.jwxtUrl || 'https://jwgl.example.edu.cn/',
+    freeRoomUrl: cfg.freeRoomUrl,
+    portalUrl: cfg.portalUrl,
+    libraryUrl: cfg.libraryUrl,
+    engine: cfg.engine
+  };
+  if (cfg.hiddenServiceIds.length) obj.hiddenServiceIds = cfg.hiddenServiceIds;
+  if (cfg.services.length) {
+    obj.services = cfg.services.map(s => ({ title: s.title, icon: s.icon, url: s.url }));
+  }
+  return obj;
+}
+
+function buildDoubaoPrompt(cfg, mode) {
+  const schoolJson = JSON.stringify(buildSchoolJsonObject(cfg), null, 2);
+  const urlLines = [
+    `- 教务处登录网址：${cfg.jwxtUrl || '（请帮我联网核实该校官网教务网址）'}`,
+    cfg.courseUrl ? `- 查课表专属网址：${cfg.courseUrl}` : '',
+    cfg.examUrl ? `- 考试/座位号专属网址：${cfg.examUrl}` : '',
+    cfg.freeRoomUrl ? `- 空教室查询网址：${cfg.freeRoomUrl}` : '',
+    cfg.scoreUrl ? `- 查成绩网址：${cfg.scoreUrl}` : '',
+    cfg.portalUrl ? `- 一网通办/门户：${cfg.portalUrl}` : '',
+    cfg.libraryUrl ? `- 图书馆网址：${cfg.libraryUrl}` : ''
+  ].filter(Boolean).join('\n');
+
+  const deepBlock = cfg.deepAdapt ? `
+【深度定向适配要求（专治通用版不适配）】
+- 本校需要重点排查/适配的问题：${cfg.adaptIssues.length ? cfg.adaptIssues.join('、') : '确保课表导入、考试/座位号导入、空教室与本校所有入口均可顺畅使用'}
+${cfg.adaptNote ? `- 我提供的诊断/页面线索：${cfg.adaptNote}\n` : ''}- 若通用解析规则无法覆盖本校页面，允许按 AGENT_GUIDE.md 的「进阶定向适配指南」针对本校做精准兼容增强（仅限增量兼容，不破坏已有测试）：
+  1) 课表抓取与解析：shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/schoolselection/list/UniversalCourseImport.kt
+  2) 考试与座位号抓取：shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/exams/ExamPageScript.kt
+  3) 空教室路径与表格提取：shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/campus/freeroom/UniversalFreeRoomApi.kt
+  4) 若填写了专属查课表/查考试/查成绩网址，请确保它们既作为默认入口或快捷服务可用，又能直接触发对应的网页抓取按钮。
+- 改完后请先跑一遍单元测试（:shared:jvmTest）确认全绿！` : `
+- 请严格只修改根目录 school.json，不要改动其他 .kt 代码文件。`;
+
+  if (mode === 'local') {
+    return `【Brave 课表 · 豆包工作版万能定制公式（本地直出 APK）】
+开源模板仓库：https://github.com/crh2007530/brave-timetable-universal
+
+请帮我在本地电脑为「${cfg.schoolName}」打造专属无广告安卓课表 APK：
+1. 先完整阅读当前目录的 AGENT_GUIDE.md（若当前目录为空，请先帮我下载并解压上述 GitHub 仓库源码）。
+2. 本校全部真实网址清单如下：
+${urlLines}
+3. 请先用下面配置更新根目录 school.json（如我留空了部分选填网址，可帮我联网查证该校真实官网补齐，切勿编造）：
+\`\`\`json
+${schoolJson}
+\`\`\`
+4.${deepBlock}
+5. 全部完成后，直接运行根目录的 .\\build-my-school.ps1（如我电脑缺 JDK 21 或 Android SDK，让脚本自动下载绿色版到 .toolchain 并完成编译）。
+6. 打包成功后，把生成的 brave-timetable-${cfg.id}-arm64.apk 路径直接告诉我！`;
+  }
+  return `【Brave 课表 · 豆包工作版万能定制公式（GitHub 云端打包）】
+开源模板仓库：https://github.com/crh2007530/brave-timetable-universal
+
+请帮我为「${cfg.schoolName}」定制专属课表并触发 GitHub 云端自动打包 APK：
+1. 克隆我 Fork 后的仓库到当前空目录：【请替换成你自己 Fork 后的 GitHub 仓库网址】
+2. 完整阅读仓库里的 AGENT_GUIDE.md，本校全部真实网址清单如下：
+${urlLines}
+3. 用下面配置更新根目录 school.json：
+\`\`\`json
+${schoolJson}
+\`\`\`
+4.${deepBlock}
+5. 检查无误后执行 git add -A && git commit -m "feat: adapt ${cfg.schoolName}" && git push 推送回我的 GitHub 仓库，触发 Actions 云端免费编译 APK！`;
+}
+
+function getActiveOutputInfo() {
+  const cfg = readFormConfig();
+  if (activeOutTab === 'bundle') {
+    return {
+      hint: '📱 用法：在「Brave 课表通用版」点右上角校名 →「一键导入/分享本校配置」直接粘贴，1 秒变成你们学校！',
+      text: JSON.stringify(buildBundleObject(cfg), null, 2),
+      filename: `${cfg.id}-school-bundle.json`
+    };
+  }
+  if (activeOutTab === 'school') {
+    return {
+      hint: '📦 用法：覆盖开源仓库根目录的 school.json，即可本地或 GitHub Actions 打出专属校名 APK。',
+      text: JSON.stringify(buildSchoolJsonObject(cfg), null, 2),
+      filename: 'school.json'
+    };
+  }
+  if (activeOutTab === 'doubaoLocal') {
+    return {
+      hint: '🤖 用法：打开豆包电脑版切「工作任务·本地电脑」选中解压后的源码目录，粘贴发送即可本机直出 APK！',
+      text: buildDoubaoPrompt(cfg, 'local'),
+      filename: `doubao-local-prompt-${cfg.id}.txt`
+    };
+  }
+  return {
+    hint: '☁️ 用法：Fork 开源仓库后，把此指令里的仓库网址换成你自己的，发给豆包工作版自动推送并云端打包！',
+    text: buildDoubaoPrompt(cfg, 'cloud'),
+    filename: `doubao-cloud-prompt-${cfg.id}.txt`
+  };
+}
+
+function renderOutput() {
+  const info = getActiveOutputInfo();
+  document.getElementById('outHint').textContent = info.hint;
+  document.getElementById('outCode').textContent = info.text;
+}
+
+function renderPhonePreview() {
+  const cfg = readFormConfig();
+  document.getElementById('pvAppName').textContent = cfg.appName;
+  document.getElementById('pvSchoolName').textContent = cfg.schoolName;
+  const tiles = [
+    { emoji: '🎓', name: '教务系统', custom: false },
+    ...BUILTIN_SERVICES.filter(b => !hiddenState.has(b.id)).map(b => ({ emoji: b.emoji, name: b.name, custom: false })),
+    ...cfg.services.map(s => {
+      const opt = ICON_OPTIONS.find(o => o.key === s.icon);
+      return { emoji: opt ? opt.emoji : '🔗', name: s.title, custom: true };
+    })
+  ];
+  document.getElementById('pvGrid').innerHTML = tiles.slice(0, 12).map(t => `
+    <div class="phone-tile ${t.custom ? 'custom' : ''}">
+      <span class="em">${t.emoji}</span>
+      <div>${escapeHtml(t.name)}</div>
+    </div>
+  `).join('');
+}
+
+function syncAll() {
+  renderOutput();
+  renderPhonePreview();
+}
+
+function loadPreset(key, silent) {
+  const p = PRESETS[key] || PRESETS.blank;
+  document.getElementById('f_id').value = p.id || '';
+  document.getElementById('f_appName').value = p.appName || '';
+  document.getElementById('f_schoolName').value = p.schoolName || '';
+  document.getElementById('f_jwxtUrl').value = p.jwxtUrl || '';
+  document.getElementById('f_courseUrl').value = p.courseUrl || '';
+  document.getElementById('f_examUrl').value = p.examUrl || '';
+  document.getElementById('f_scoreUrl').value = p.scoreUrl || '';
+  document.getElementById('f_portalUrl').value = p.portalUrl || '';
+  document.getElementById('f_libraryUrl').value = p.libraryUrl || '';
+  document.getElementById('f_freeRoomUrl').value = p.freeRoomUrl || '';
+  document.getElementById('f_engine').value = p.engine || 'auto';
+  hiddenState = new Set(p.hiddenServiceIds || []);
+  servicesState = (p.services || []).map(s => ({ ...s }));
+  renderHiddenCheckboxes();
+  renderServiceRows();
+  syncAll();
+  if (!silent && key !== 'blank') showToast(`已载入「${p.schoolName}」配置模板`);
+}
+
+async function copyText(str, okMsg) {
+  try {
+    await navigator.clipboard.writeText(str);
+    showToast(okMsg || '已复制到剪贴板！');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast(okMsg || '已复制到剪贴板！');
+  }
+}
+
+function downloadFile(filename, content) {
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function copyActiveOutput() {
+  const info = getActiveOutputInfo();
+  copyText(info.text, '已复制！直接去粘贴即可');
+}
+
+function downloadActiveOutput() {
+  const info = getActiveOutputInfo();
+  downloadFile(info.filename, info.text);
+  showToast(`已下载 ${info.filename}`);
+}
+
+function copyCurrentBundle() {
+  const cfg = readFormConfig();
+  copyText(JSON.stringify(buildBundleObject(cfg), null, 2), `已复制「${cfg.schoolName}」配置包！去 App 粘贴即可`);
+}
+
+function copyShareUrl() {
+  const cfg = readFormConfig();
+  const payload = buildBundleObject(cfg);
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const url = `${location.origin}${location.pathname}#school=${b64}`;
+  copyText(url, `已复制「${cfg.schoolName}」专属分享链接！发班群打开即用`);
+}
+
+function tryLoadFromHash() {
+  const m = location.hash.match(/#school=([A-Za-z0-9_-]+)/);
+  if (!m) return false;
+  try {
+    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    document.getElementById('f_id').value = data.id || '';
+    document.getElementById('f_schoolName').value = data.schoolName || '';
+    document.getElementById('f_appName').value = (data.schoolName ? data.schoolName.slice(0, 6) + '课表' : '');
+    document.getElementById('f_jwxtUrl').value = data.jwxtUrl || '';
+    document.getElementById('f_portalUrl').value = data.portalUrl || '';
+    document.getElementById('f_libraryUrl').value = data.libraryUrl || '';
+    document.getElementById('f_freeRoomUrl').value = data.freeRoomUrl || '';
+    document.getElementById('f_engine').value = data.engine || 'auto';
+    hiddenState = new Set(data.hiddenServiceIds || []);
+    servicesState = (data.services || []).map(s => ({ title: s.title || '', icon: s.icon || 'link', url: s.url || '' }));
+    if (Array.isArray(data.timeSlots) && data.timeSlots.length) {
+      timeSlotsState = data.timeSlots.map(s => ({ number: s.number, startTime: s.startTime, endTime: s.endTime }));
+    }
+    renderHiddenCheckboxes();
+    renderServiceRows();
+    renderTimeSlots();
+    syncAll();
+    document.getElementById('shareBannerTitle').textContent = `🎉 已载入同学分享的「${data.schoolName || '本校'}」专属配置！`;
+    document.getElementById('shareBanner').classList.add('show');
+    return true;
+  } catch (e) {
+    console.warn('Failed to parse hash config', e);
+    return false;
+  }
+}
+
+// ================= TAB 2: 万能课表转换器 =================
+const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+function parseWeeksSpec(spec) {
+  const s = (spec || '').replace(/[（(]/g, '(').replace(/[）)]/g, ')').replace(/，/g, ',').replace(/[~～至]/g, '-');
+  const set = new Set();
+  const isOdd = /单/.test(s);
+  const isEven = /双/.test(s);
+  const tokens = s.match(/\d+(?:-\d+)?/g) || [];
+  for (const tok of tokens) {
+    if (tok.includes('-')) {
+      const [a, b] = tok.split('-').map(Number);
+      const lo = Math.max(1, Math.min(a, b));
+      const hi = Math.min(30, Math.max(a, b));
+      for (let w = lo; w <= hi; w++) {
+        if (isOdd && w % 2 === 0) continue;
+        if (isEven && w % 2 === 1) continue;
+        set.add(w);
+      }
+    } else {
+      const w = Number(tok);
+      if (w >= 1 && w <= 30) set.add(w);
+    }
+  }
+  if (!set.size) {
+    for (let w = 1; w <= 16; w++) set.add(w);
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+function parseDayFromLine(line) {
+  const cnMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7 };
+  let m = line.match(/(?:星期|周)([一二三四五六日天1-7])/);
+  if (m) return cnMap[m[1]];
+  const enMap = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
+  m = line.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i);
+  if (m) return enMap[m[1].toLowerCase()];
+  return null;
+}
+
+function parseSectionRange(line) {
+  let m = line.match(/第?\s*(\d{1,2})\s*[-~～至、,]\s*(\d{1,2})\s*节/);
+  if (m) return [Number(m[1]), Number(m[2])];
+  m = line.match(/第\s*(\d{1,2})\s*节/);
+  if (m) return [Number(m[1]), Number(m[1])];
+  m = line.match(/(?:星期|周)[一二三四五六日天1-7]\s*[^\d]{0,4}(\d{1,2})\s*[-~～]\s*(\d{1,2})/);
+  if (m) return [Number(m[1]), Number(m[2])];
+  return [1, 2];
+}
+
+function parseRawCourses() {
+  const text = document.getElementById('rawCourseText').value.trim();
+  if (!text) return showToast('请先粘贴课表文字或表格内容');
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let added = 0;
+
+  for (const line of lines) {
+    const day = parseDayFromLine(line);
+    if (!day) continue;
+    const [startSection, endSection] = parseSectionRange(line);
+    const weekMatch = line.match(/[\d,\-～~]+周(?:\s*[（(][单双][）)])?|\d+\s*-\s*\d+\s*周?(?:\s*[（(]?[单双][）)]?)?/);
+    const weeks = parseWeeksSpec(weekMatch ? weekMatch[0] : '1-16');
+
+    const parts = line.split(/[|\t]+/).map(p => p.trim()).filter(Boolean);
+    let name = '', teacher = '', position = '';
+    if (parts.length >= 3) {
+      name = parts[0];
+      for (let i = 1; i < parts.length; i++) {
+        const p = parts[i];
+        if (parseDayFromLine(p) || /\d+-\d+节|\d+-\d+周/.test(p)) continue;
+        if (!position && /[楼教馆室厅区\d]/.test(p) && p.length >= 2) position = p;
+        else if (!teacher) teacher = p;
+        else if (!position) position = p;
+      }
+    } else {
+      const tokens = line.split(/\s+/).filter(Boolean);
+      name = tokens[0] || '未命名课程';
+      for (let i = 1; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (parseDayFromLine(t) || /节|周/.test(t)) continue;
+        if (!position && /[楼教馆室厅区\d]/.test(t)) position = t;
+        else if (!teacher) teacher = t;
+      }
+    }
+    coursesState.push({
+      name: name.slice(0, 40),
+      teacher: teacher.slice(0, 20),
+      position: position.slice(0, 30),
+      day,
+      startSection: Math.min(startSection, endSection),
+      endSection: Math.max(startSection, endSection),
+      weeks
+    });
+    added++;
+  }
+  renderCoursesTable();
+  if (added) showToast(`成功识别 ${added} 门课程！右侧可检查或继续补充`);
+  else showToast('未识别到带“周一/星期一”的课程行，试试方式 B 让豆包识别截图！');
+}
+
+function fillSampleRawText() {
+  document.getElementById('rawCourseText').value =
+`高等数学(上) | 张伟 | 教A-302 | 周一 1-2节 | 1-16周
+大学英语(一) | 李敏 | 逸夫楼201 | 周三 3-4节 | 1-16周(双)
+数据结构与算法 | 王磊 | 实验楼405 | 星期五 5-6节 | 1-12周
+中国近现代史纲要 | 陈芳 | 博学楼108 | 周二 7-8节 | 1-14周`;
+  showToast('已填入示例文本，点「智能解析」试试看！');
+}
+
+function copyImageToJsonPrompt() {
+  const prompt = `请仔细识别我发给你的课表图片，严格按照以下 Brave 课表标准 JSON 格式输出所有课程（只输出 JSON 代码块，不要编造不存在的课）：
+\`\`\`json
+{
+  "courses": [
+    {
+      "name": "高等数学",
+      "teacher": "张老师",
+      "position": "教A-302",
+      "day": 1,
+      "startSection": 1,
+      "endSection": 2,
+      "weeks": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+    }
+  ]
+}
+\`\`\`
+字段要求：day 为 1~7（1=周一，7=周日）；startSection 和 endSection 为节次整数；weeks 展开为完整整数数组（单周只列奇数，双周只列偶数）；没有老师或教室则填 ""。`;
+  copyText(prompt, '已复制截图识别提示词！和课表截图一起发给豆包即可');
+}
+
+function importAiJson() {
+  const raw = document.getElementById('aiJsonInput').value.trim();
+  if (!raw) return showToast('请先粘贴豆包输出的 JSON');
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = (fenced ? fenced[1] : raw).trim();
+  const s = body.indexOf('{');
+  const e = body.lastIndexOf('}');
+  const arrS = body.indexOf('[');
+  const arrE = body.lastIndexOf(']');
+  let jsonStr = '';
+  if (s >= 0 && e > s && (arrS < 0 || s < arrS)) jsonStr = body.slice(s, e + 1);
+  else if (arrS >= 0 && arrE > arrS) jsonStr = body.slice(arrS, arrE + 1);
+  else return showToast('未检测到有效 JSON 结构，请检查是否复制完整');
+
+  try {
+    const parsed = JSON.parse(jsonStr);
+    const list = Array.isArray(parsed) ? parsed : (parsed.courses || []);
+    if (!Array.isArray(list) || !list.length) return showToast('JSON 中未找到 courses 数组');
+    let count = 0;
+    for (const c of list) {
+      if (!c.name) continue;
+      const day = Math.min(7, Math.max(1, Number(c.day) || 1));
+      const ss = Math.max(1, Number(c.startSection) || 1);
+      const es = Math.max(ss, Number(c.endSection) || ss);
+      const weeks = Array.isArray(c.weeks) && c.weeks.length
+        ? c.weeks.map(Number).filter(w => w >= 1 && w <= 30)
+        : parseWeeksSpec(String(c.weeks || '1-16'));
+      coursesState.push({
+        name: String(c.name).trim(),
+        teacher: String(c.teacher || '').trim(),
+        position: String(c.position || '').trim(),
+        day,
+        startSection: ss,
+        endSection: es,
+        weeks
+      });
+      count++;
+    }
+    renderCoursesTable();
+    showToast(`成功解析 ${count} 门课程！可以导出 JSON 发手机导入了`);
+  } catch (err) {
+    showToast('JSON 格式有语法错误：' + err.message);
+  }
+}
+
+function addManualCourse() {
+  const name = document.getElementById('m_name').value.trim();
+  if (!name) return showToast('请先填写课程名');
+  const ss = Math.max(1, Number(document.getElementById('m_start').value) || 1);
+  const es = Math.max(ss, Number(document.getElementById('m_end').value) || ss);
+  coursesState.push({
+    name,
+    teacher: document.getElementById('m_teacher').value.trim(),
+    position: document.getElementById('m_position').value.trim(),
+    day: Number(document.getElementById('m_day').value) || 1,
+    startSection: ss,
+    endSection: es,
+    weeks: parseWeeksSpec(document.getElementById('m_weeks').value)
+  });
+  document.getElementById('m_name').value = '';
+  renderCoursesTable();
+  showToast(`已添加「${name}」`);
+}
+
+function removeCourse(idx) {
+  coursesState.splice(idx, 1);
+  renderCoursesTable();
+}
+
+function clearCourses() {
+  coursesState = [];
+  renderCoursesTable();
+}
+
+function formatWeeksSummary(weeks) {
+  if (!weeks || !weeks.length) return '-';
+  const lo = weeks[0], hi = weeks[weeks.length - 1];
+  if (weeks.length === hi - lo + 1) return `${lo}-${hi}周`;
+  return weeks.slice(0, 6).join(',') + (weeks.length > 6 ? '…' : '') + '周';
+}
+
+function renderCoursesTable() {
+  document.getElementById('courseCount').textContent = coursesState.length;
+  const tb = document.getElementById('courseTbody');
+  if (!coursesState.length) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:24px;">还没有课程，请在左侧粘贴教务文本、豆包 JSON 或手动添加～</td></tr>';
+    return;
+  }
+  tb.innerHTML = coursesState.map((c, idx) => `
+    <tr>
+      <td><b>${escapeHtml(c.name)}</b></td>
+      <td><span class="pill-tag pill-blue">${DAY_NAMES[c.day]} ${c.startSection}-${c.endSection}节</span></td>
+      <td>${escapeHtml(formatWeeksSummary(c.weeks))}</td>
+      <td>${escapeHtml(c.position || '-')}${c.teacher ? ' / ' + escapeHtml(c.teacher) : ''}</td>
+      <td><button class="btn btn-danger" onclick="removeCourse(${idx})">删</button></td>
+    </tr>
+  `).join('');
+}
+
+function buildBraveCourseExportJson() {
+  const startDate = document.getElementById('c_startDate').value || '2026-09-07';
+  const totalWeeks = Math.max(1, Math.min(30, Number(document.getElementById('c_totalWeeks').value) || 20));
+  return JSON.stringify({
+    courses: coursesState.map(c => ({
+      name: c.name,
+      teacher: c.teacher || '',
+      position: c.position || '',
+      day: c.day,
+      startSection: c.startSection,
+      endSection: c.endSection,
+      weeks: c.weeks,
+      isCustomTime: false
+    })),
+    timeSlots: timeSlotsState,
+    config: {
+      semesterStartDate: startDate,
+      semesterTotalWeeks: totalWeeks,
+      defaultClassDuration: 45,
+      defaultBreakDuration: 10,
+      firstDayOfWeek: 1
+    }
+  }, null, 2);
+}
+
+function downloadCourseJson() {
+  if (!coursesState.length) return showToast('请先解析或添加至少 1 门课程');
+  downloadFile('brave-courses.json', buildBraveCourseExportJson());
+  showToast('已导出 brave-courses.json！发手机点「从 JSON 导入」即可');
+}
+
+function copyCourseJson() {
+  if (!coursesState.length) return showToast('请先解析或添加至少 1 门课程');
+  copyText(buildBraveCourseExportJson(), '已复制标准课表 JSON！');
+}
+
+// ================= TAB 3: GitHub Issue 适配工单 =================
+function buildIssuePayload() {
+  const school = document.getElementById('i_school').value.trim();
+  const problem = document.getElementById('i_problem').value;
+  const url = document.getElementById('i_url').value.trim();
+  const diag = document.getElementById('i_diag').value.trim();
+  const detail = document.getElementById('i_detail').value.trim();
+  const title = `[高校适配] ${school || '未填写学校'} - ${problem}`;
+  const body = `### 🏫 学校信息
+- **学校名称**：${school || '（请补充）'}
+- **教务/门户网址**：${url || '（请补充）'}
+- **问题类型**：${problem}
+
+### 🩺 App 脱敏诊断信息
+\`\`\`
+${diag || '（如有，请粘贴 App 复制的 [Brave课表导入诊断] 内容）'}
+\`\`\`
+
+### 📝 补充说明
+${detail || '无'}
+`;
+  return { school, url, title, body };
+}
+
+function openGithubIssue() {
+  const p = buildIssuePayload();
+  if (!p.school || !p.url) return showToast('请至少填写学校名称和教务网址');
+  const issueUrl = `https://github.com/crh2007530/brave-timetable-universal/issues/new?title=${encodeURIComponent(p.title)}&body=${encodeURIComponent(p.body)}`;
+  window.open(issueUrl, '_blank', 'noopener');
+}
+
+function copyIssueMarkdown() {
+  const p = buildIssuePayload();
+  if (!p.school) return showToast('请先填写学校名称');
+  copyText(`${p.title}\n\n${p.body}`, '已复制适配反馈文本，可直接贴到评论区或交流群！');
+}
+
+// ================= Init =================
+renderHiddenCheckboxes();
+renderTimeSlots();
+if (!tryLoadFromHash()) {
+  loadPreset('ctgu', true);
+}
+</script>
+</body>
+</html>

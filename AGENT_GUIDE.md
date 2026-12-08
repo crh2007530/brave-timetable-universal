@@ -2,8 +2,10 @@
 
 如果你是正在执行用户指令的 AI Agent（如 **豆包工作版 Doubao Work「本地电脑」模式 / Trae / Cursor / Claude Code**），请严格按以下 3 步为用户生成其所在高校的专属 Android APK。
 
-> **核心铁律：只需修改根目录唯一配置文件 `school.json`，绝对不要修改任何 `.kt`、`build.gradle.kts` 或 `strings.xml` 文件！**
+> **常规定制铁律**：若该校教务能正常用通用引擎导入，只需修改根目录唯一配置文件 `school.json`，不要修改任何 `.kt`、`build.gradle.kts` 或 `strings.xml` 文件！
 > Gradle 在构建时会自动根据 `school.json` 注入应用桌面名称、独立包名（`com.brave.timetable.<id>`）与内置默认学校配置（同步生效于课表导入、考试导入、空闲教室、常用服务和成绩页）。
+>
+> **进阶定向适配入口（专治通用版导不进去的特殊教务）**：若用户明确开启「深度定向适配」并提供了该校教务/课表/考试/空教室专属网址或报错诊断信息，请见文末「第 4 节：特殊高校深度定向适配指南」。
 
 ---
 
@@ -96,3 +98,18 @@
 - 把 `.apk` 通过微信 / QQ 发到安卓手机即可直接安装使用；
 - 若手机提示「未知来源 / 风险应用」，选择「继续安装」即可（开源自打包应用未上架手机商店属正常提示）；
 - 若学校教务页面较特殊，可在内置浏览器顶部切换 **「电脑版」**，或导入失败时点击 **「复制诊断信息」** 排查。
+
+---
+
+## 第 4 节：特殊高校深度定向适配指南（专治通用版导不进去）
+
+当用户通过在线定制工作台（`https://crh2007530.github.io/brave-timetable-universal/`）提供了本校专属查课表/查考试/空教室网址、诊断日志或特殊教务页面结构，且通用规则无法覆盖时，请按以下精确文件地图做**增量兼容适配**（严禁硬编码用户学号密码、严禁在 App UI 中加入任何第三方 AI 品牌字样）：
+
+1. **课表网页抓取与表格解析**：`shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/schoolselection/list/UniversalCourseImport.kt`
+   - 在 `webScript` 中兼容特殊 DOM / iframe / 表格容器，或在解析函数中增量支持该校的星期、节次、周次格式。
+2. **考试时间与座位号抓取**：`shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/exams/ExamPageScript.kt`
+   - 增量扩展列名别名（如“座号”“考场座位”）或自定义卡片/列表提取规则。
+3. **空教室查询推导与表格提取**：`shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/campus/freeroom/UniversalFreeRoomApi.kt`
+   - 增量兼容该校 WebVPN 前缀、自定义上下文路径或空教室表格列映射。
+4. **验证底线**：修改任何 `.kt` 文件后，务必执行 `./gradlew :shared:jvmTest --no-daemon`（Windows 下 `.\gradlew.bat :shared:jvmTest --no-daemon`）确保现有 27+ 项单测全部通过，再执行 `.\build-my-school.ps1` 或推送 GitHub Actions 出包！
+
