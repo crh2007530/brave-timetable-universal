@@ -83,6 +83,7 @@
         <div>
           <label>分类 *</label>
           <select id="fCategory">
+            <option value="canteen">校内食堂</option>
             <option value="food">餐饮</option><option value="drinks">奶茶咖啡</option>
             <option value="billiards">台球</option><option value="chess_cards">棋牌</option>
             <option value="beads">拼豆</option><option value="hair">理发店</option>
@@ -387,6 +388,7 @@ async function loadStats(days) {
 async function loadQueue() {
   const q = await api('/admin/api/queue');
   const html = [];
+  (q.pendingSubmissions || []).forEach(s => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[学生投稿·${s.category==='canteen'?'校内食堂':s.category}] ${s.name}</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">位置：${s.area} ${s.address||''} ${s.average_yuan?'· 人均¥'+s.average_yuan:''}<br/>推荐理由：${s.recommend_note||'无'}</div></div><button class="btn primary" onclick="mod({action:'approve-submission',id:'${s.id}'})">一键通过上架</button><button class="btn danger" onclick="mod({action:'reject-submission',id:'${s.id}'})">驳回</button></div>`));
   q.pendingReviews.forEach(r => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[评价] ${r.shop_id} · ${r.nickname}</strong><div style="font-size:12px;margin-top:4px;">${r.text} ${r.paid_yuan ? '(实付¥'+r.paid_yuan+')':''}</div></div><button class="btn primary" onclick="mod({action:'approve',id:'${r.public_id}'})">通过</button><button class="btn danger" onclick="mod({action:'reject',id:'${r.public_id}'})">驳回</button></div>`));
   q.pendingNicknames.forEach(n => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[昵称] ${n.current_nickname} → ${n.requested_nickname}</strong></div><button class="btn primary" onclick="mod({action:'approve-nickname',accountId:${n.account_id},nickname:'${n.requested_nickname}'})">通过</button><button class="btn danger" onclick="mod({action:'reject-nickname',accountId:${n.account_id},nickname:'${n.requested_nickname}'})">驳回</button></div>`));
   q.openReports.forEach(r => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[举报/纠错] ${r.shop_id} · ${r.reason}</strong><div style="font-size:12px;margin-top:4px;">${r.details}</div></div><button class="btn" onclick="mod({action:'resolve-report',id:'${r.id}'})">标记已处理</button></div>`));
@@ -394,7 +396,9 @@ async function loadQueue() {
 }
 async function mod(payload) {
   await api('/admin/api/moderate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  toast('已处理'); loadQueue();
+  toast(payload.action === 'approve-submission' ? '已审核通过并上架！' : '已处理');
+  loadQueue();
+  if (payload.action === 'approve-submission') loadCatalog();
 }
 async function issueCode() {
   const ref = document.getElementById('refInput').value.trim();

@@ -277,6 +277,30 @@ class CampusGuideTests(unittest.TestCase):
         self.assertEqual(stat_item["period"]["map"], 1)
         self.assertEqual(stat_item["period"]["perk"], 1)
 
+        # 学生投稿校内食堂窗口 -> 后台一键通过并自动热上架到公开目录
+        sub_status, _ = call("POST", "/v1/submissions", {
+            "name": "未央一食堂二楼麻辣香锅",
+            "category": "canteen",
+            "area": "一食堂二楼",
+            "averageYuan": "18",
+            "recommendNote": "微辣很香，排骨和藕片必点",
+        })
+        self.assertEqual(sub_status, 204)
+        q_status, q_raw = call("GET", "/admin/api/queue", token=admin_token)
+        self.assertEqual(q_status, 200)
+        pending_subs = json.loads(q_raw)["pendingSubmissions"]
+        self.assertEqual(len(pending_subs), 1)
+        self.assertEqual(pending_subs[0]["name"], "未央一食堂二楼麻辣香锅")
+        app_status, app_raw = call("POST", "/admin/api/moderate", {
+            "action": "approve-submission",
+            "id": pending_subs[0]["id"],
+        }, token=admin_token)
+        self.assertEqual(app_status, 200)
+        new_shop_id = json.loads(app_raw)["shop"]["id"]
+        d2_status, d2_raw = call("GET", "/v1/directory")
+        self.assertEqual(d2_status, 200)
+        self.assertTrue(any(s["id"] == new_shop_id and s["category"] == "canteen" for s in json.loads(d2_raw)["shops"]))
+
 
 if __name__ == "__main__":
     unittest.main()

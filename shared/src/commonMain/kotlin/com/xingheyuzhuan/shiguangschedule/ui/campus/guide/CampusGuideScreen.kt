@@ -94,7 +94,7 @@ internal fun CampusGuideEntry() {
                     color = colors.onSurface,
                 )
                 Text(
-                    text = "周边好店 · 团购比价 · 课表专属福利",
+                    text = "校内食堂 · 周边好店 · 团购比价与专属福利",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -146,6 +146,7 @@ private fun CampusGuideDialog(
     var selected by remember { mutableStateOf<GuideShop?>(null) }
     var accountOpen by remember { mutableStateOf(false) }
     var coopOpen by remember { mutableStateOf(false) }
+    var submitOpen by remember { mutableStateOf(false) }
     val impressedIds = remember { mutableSetOf<String>() }
 
     LaunchedEffect(api, directoryAttempt) {
@@ -194,6 +195,9 @@ private fun CampusGuideDialog(
                             overflow = TextOverflow.Ellipsis,
                             color = colors.onSurface,
                         )
+                    }
+                    if (shop == null && api != null) {
+                        TextButton(onClick = { submitOpen = true }) { Text("投稿好店") }
                     }
                     if (shop == null && (currentDirectory?.reviewsEnabled == true || session != null)) {
                         TextButton(onClick = { accountOpen = true }) { Text("评价账号") }
@@ -381,8 +385,137 @@ private fun CampusGuideDialog(
                     onDismiss = { coopOpen = false },
                 )
             }
+            if (submitOpen && api != null) {
+                SubmitShopDialog(
+                    api = api,
+                    onDismiss = { submitOpen = false },
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun SubmitShopDialog(api: CampusGuideApi, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf(GuideCategory.CANTEEN) }
+    var area by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var avg by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var done by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("投稿食堂窗口 / 周边好店", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (done) {
+                    Text(
+                        "已收到你的投稿！审核通过后会立即上架，到时候大家就能在下面评价好不好吃啦。",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Text(
+                        "支持投稿校内食堂档口或校门口好店，审核后全校同学可见并点评。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(
+                            GuideCategory.CANTEEN,
+                            GuideCategory.FOOD,
+                            GuideCategory.DRINKS,
+                            GuideCategory.BILLIARDS,
+                            GuideCategory.CHESS_CARDS,
+                            GuideCategory.BEADS,
+                            GuideCategory.HAIR,
+                            GuideCategory.NAILS,
+                            GuideCategory.OTHER,
+                        ).forEach { cat ->
+                            InsPillChip(
+                                text = cat.label,
+                                selected = category == cat,
+                                onClick = { category = cat },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(40) },
+                        label = { Text("店名 / 食堂窗口名 *") },
+                        placeholder = { Text("如 一食堂二楼麻辣香锅") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = area,
+                        onValueChange = { area = it.take(24) },
+                        label = { Text("位置 / 食堂楼层 *") },
+                        placeholder = { Text("如 未央一食堂二楼 / 东门") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = avg,
+                        onValueChange = { avg = it.take(8) },
+                        label = { Text("人均价格（元，选填）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it.take(200) },
+                        label = { Text("推荐菜 / 避雷理由（选填）") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        },
+        confirmButton = {
+            if (done) {
+                TextButton(onClick = onDismiss) { Text("好的") }
+            } else {
+                TextButton(
+                    enabled = !busy && name.isNotBlank() && area.isNotBlank(),
+                    onClick = {
+                        busy = true
+                        message = null
+                        scope.launch {
+                            try {
+                                api.submitShop(
+                                    name = name.trim(),
+                                    category = category.id,
+                                    area = area.trim(),
+                                    address = address.trim(),
+                                    averageYuan = avg.trim(),
+                                    recommendNote = note.trim(),
+                                )
+                                done = true
+                            } catch (_: Exception) {
+                                message = "提交失败，请检查输入（不要包含手机号）或稍后再试。"
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text(if (busy) "提交中…" else "提交审核") }
+            }
+        },
+        dismissButton = {
+            if (!done) TextButton(enabled = !busy, onClick = onDismiss) { Text("取消") }
+        },
+    )
 }
 
 @Composable

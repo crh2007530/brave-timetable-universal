@@ -29,7 +29,7 @@ REVIEW_REASONS = {"隐私泄露", "虚假评价", "辱骂骚扰", "广告或其�
 METRIC_EVENTS = frozenset({"impression", "detail", "map", "deal", "perk"})
 AD_SLOTS = frozenset({"none", "category_top", "featured"})
 CATEGORIES = frozenset({
-    "food", "drinks", "nails", "hair", "internet_cafe", "chess_cards",
+    "canteen", "food", "drinks", "nails", "hair", "internet_cafe", "chess_cards",
     "billiards", "beads", "board_games", "arcade", "ktv", "sports", "other",
 })
 PLATFORMS = {
@@ -304,6 +304,17 @@ def initialize(path):
                 count INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (shop_id, day, event_type)
             );
+            CREATE TABLE IF NOT EXISTS guide_submissions (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                area TEXT NOT NULL,
+                address TEXT NOT NULL,
+                average_yuan TEXT NOT NULL,
+                recommend_note TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+            );
         """)
 
 
@@ -518,6 +529,36 @@ def create_app(
             """, (shop_id, day, event))
         return "204 No Content", None
 
+    def submit_shop(environ):
+        payload = read_json(environ)
+        shop_name = required_text(payload, "name", 40)
+        category = required_text(payload, "category", 30)
+        if category not in CATEGORIES:
+            raise ValueError("Invalid category")
+        area = required_text(payload, "area", 24)
+        address = optional_text(payload, "address", 80)
+        avg = price(payload, "averageYuan")
+        note = optional_text(payload, "recommendNote", 200)
+        if PHONE_IN_TEXT.search(shop_name) or PHONE_IN_TEXT.search(note) or PHONE_IN_TEXT.search(address):
+            raise ValueError("Possible personal information")
+        now = int(time.time())
+        window = now // 3600
+        visitor = digest(report_salt + "submit:" + client_ip(environ))
+        with database_connection(database, write=True) as connection:
+            connection.execute("DELETE FROM guide_report_limits WHERE window < ?", (window,))
+            limit = connection.execute("""
+                INSERT INTO guide_report_limits (visitor, window, requests) VALUES (?, ?, 1)
+                ON CONFLICT(visitor, window) DO UPDATE SET requests = requests + 1
+                RETURNING requests
+            """, (visitor, window)).fetchone()[0]
+            if limit > 10:
+                raise ApiError("429 Too Many Requests", "submit_rate_limit")
+            connection.execute("""
+                INSERT INTO guide_submissions (id, name, category, area, address, average_yuan, recommend_note, created_at, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+            """, (secrets.token_hex(16), shop_name, category, area, address, avg, note, now))
+        return "204 No Content", None
+
     def report(environ, shop_id=None, review_id=None):
         payload = read_json(environ)
         reason = required_text(payload, "reason", 30) if review_id else "店铺信息有误"
@@ -654,10 +695,16 @@ def create_app(
                 FROM guide_nickname_requests JOIN guide_accounts ON guide_accounts.id = account_id
                 ORDER BY account_id LIMIT 100
             """)
+            submissions = connection.execute("""
+                SELECT id, name, category, area, address, average_yuan, recommend_note, created_at
+                FROM guide_submissions WHERE status = 'pending'
+                ORDER BY created_at ASC LIMIT 100
+            """)
             return "200 OK", {
                 "pendingReviews": [dict(row) for row in pending],
                 "pendingNicknames": [dict(row) for row in nicknames],
                 "openReports": [dict(row) for row in reports],
+                "pendingSubmissions": [dict(row) for row in submissions],
             }
 
     def admin_moderate(environ):
@@ -692,6 +739,38 @@ def create_app(
                 if action == "approve-nickname":
                     connection.execute("UPDATE guide_accounts SET nickname = ? WHERE id = ?", (nick, account_id))
                 connection.execute("DELETE FROM guide_nickname_requests WHERE account_id = ?", (account_id,))
+            elif action == "approve-submission":
+                sub_id = required_text(payload, "id", 64)
+                row = connection.execute(
+                    "SELECT * FROM guide_submissions WHERE id = ? AND status = 'pending'", (sub_id,)
+                ).fetchone()
+                if row is None:
+                    raise ApiError("404 Not Found", "submission_not_found")
+                custom_id = optional_text(payload, "shopId", 48)
+                shop_id = custom_id if custom_id and SHOP_ID.fullmatch(custom_id) else f"u_{sub_id[:10]}"
+                entry = normalize_shop({
+                    "id": shop_id,
+                    "name": row["name"],
+                    "category": row["category"],
+                    "area": row["area"],
+                    "address": row["address"],
+                    "averageYuan": row["average_yuan"],
+                    "perk": "",
+                    "promoted": False,
+                    "adSlot": "none",
+                })
+                with state_lock:
+                    if entry["id"] in state["shops"]:
+                        entry["id"] = f"u_{secrets.token_hex(5)}"
+                    state["shops"][entry["id"]] = entry
+                    save_catalog_data(catalog_file, state["name"], state["merchantContact"], state["shops"])
+                connection.execute("UPDATE guide_submissions SET status = 'approved' WHERE id = ?", (sub_id,))
+                return "200 OK", {"shop": entry}
+            elif action == "reject-submission":
+                sub_id = required_text(payload, "id", 64)
+                cur = connection.execute("UPDATE guide_submissions SET status = 'rejected' WHERE id = ?", (sub_id,))
+                if not cur.rowcount:
+                    raise ApiError("404 Not Found", "submission_not_found")
             else:
                 raise ValueError("Unknown moderation action")
         return "204 No Content", None
@@ -700,6 +779,8 @@ def create_app(
         path, method = environ["PATH_INFO"], environ["REQUEST_METHOD"]
         if path == "/v1/directory" and method == "GET":
             return "200 OK", directory()
+        if path == "/v1/submissions" and method == "POST":
+            return submit_shop(environ)
         if path == "/v1/profile" and method in {"GET", "PUT", "DELETE"}:
             return profile(environ, method)
         shop_match = SHOP_ROUTE.fullmatch(path)

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 internal enum class GuideCategory(val id: String, val label: String) {
+    CANTEEN("canteen", "校内食堂"),
     FOOD("food", "餐饮"),
     DRINKS("drinks", "奶茶咖啡"),
     NAILS("nails", "美甲"),
@@ -289,6 +290,27 @@ internal class CampusGuideApi(private val client: HttpClient, baseUrl: String) {
 
     suspend fun correct(shop: GuideShop, details: String) =
         verify(client.post(shopUrl(shop, "corrections")) { body("details" to details) }, 204)
+
+    suspend fun submitShop(
+        name: String,
+        category: String,
+        area: String,
+        address: String = "",
+        averageYuan: String = "",
+        recommendNote: String = "",
+    ) = verify(
+        client.post("$base/v1/submissions") {
+            body(
+                "name" to name,
+                "category" to category,
+                "area" to area,
+                "address" to address,
+                "averageYuan" to averageYuan,
+                "recommendNote" to recommendNote,
+            )
+        },
+        204,
+    )
 
     private fun shopUrl(shop: GuideShop, action: String): String {
         require(shop.id.matches(GUIDE_SHOP_ID))
