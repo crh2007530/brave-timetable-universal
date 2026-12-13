@@ -140,14 +140,16 @@ internal actual fun PickupIdentityCard(modifier: Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                SourceButton(
-                    label = if (smsGranted) "短信已开" else "开短信",
-                    active = smsGranted,
-                    desc = "开关驿站短信读取",
-                    onClick = {
-                        if (smsGranted) message = "短信读取已开启" else askSmsPermission = true
-                    }
-                )
+                if (!com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.BuildSchoolConfig.STORE_DISTRIBUTION) {
+                    SourceButton(
+                        label = if (smsGranted) "短信已开" else "开短信",
+                        active = smsGranted,
+                        desc = "开关驿站短信读取",
+                        onClick = {
+                            if (smsGranted) message = "短信读取已开启" else askSmsPermission = true
+                        }
+                    )
+                }
                 SourceButton(
                     label = "读剪贴板",
                     active = false,

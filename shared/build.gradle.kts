@@ -23,6 +23,12 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
+    @get:Input
+    abstract val guidePreviewUrl: Property<String>
+
+    @get:Input
+    abstract val storeDistribution: Property<Boolean>
+
     private fun escapeKt(raw: String): String =
         raw.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "").replace("\r", "")
 
@@ -48,8 +54,14 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
         val portalUrl = (map["portalUrl"] as? String).orEmpty().trim()
         val libraryUrl = (map["libraryUrl"] as? String).orEmpty().trim()
         val engine = (map["engine"] as? String).orEmpty().trim().lowercase().ifEmpty { "auto" }
-        val updateUrl = (map["updateUrl"] as? String).orEmpty().trim()
+        val forStore = storeDistribution.get()
+        val updateUrl = if (forStore) "" else (map["updateUrl"] as? String).orEmpty().trim()
         val feedbackUrl = (map["feedbackUrl"] as? String).orEmpty().trim()
+        val campusGuideUrl = guidePreviewUrl.get().ifBlank { (map["campusGuideUrl"] as? String).orEmpty().trim() }
+        val announcementUrl = (map["announcementUrl"] as? String).orEmpty().trim()
+        val usagePingUrl = (map["usagePingUrl"] as? String).orEmpty().trim()
+        val privacyPolicyUrl = (map["privacyPolicyUrl"] as? String).orEmpty().trim()
+        val appFilingNumber = (map["appFilingNumber"] as? String).orEmpty().trim()
         val servicesJson = (map["services"] as? List<*>)
             ?.takeIf { it.isNotEmpty() }
             ?.let { JsonOutput.toJson(it) }
@@ -76,7 +88,13 @@ abstract class GenerateSchoolConfigTask : DefaultTask() {
                 const val LIBRARY_URL: String = "${escapeKt(libraryUrl)}"
                 const val ENGINE: String = "${escapeKt(engine)}"
                 const val UPDATE_URL: String = "${escapeKt(updateUrl)}"
+                const val STORE_DISTRIBUTION: Boolean = $forStore
                 const val FEEDBACK_URL: String = "${escapeKt(feedbackUrl)}"
+                const val CAMPUS_GUIDE_URL: String = "${escapeKt(campusGuideUrl)}"
+                const val ANNOUNCEMENT_URL: String = "${escapeKt(announcementUrl)}"
+                const val USAGE_PING_URL: String = "${escapeKt(usagePingUrl)}"
+                const val PRIVACY_POLICY_URL: String = "${escapeKt(privacyPolicyUrl)}"
+                const val APP_FILING_NUMBER: String = "${escapeKt(appFilingNumber)}"
                 const val SERVICES_JSON: String = "${escapeKt(servicesJson)}"
                 const val HIDDEN_SERVICES: String = "${escapeKt(hiddenServices)}"
             }
@@ -94,6 +112,13 @@ val generateSchoolConfig = tasks.register<GenerateSchoolConfigTask>("generateSch
         schoolJsonFile.set(cfgFile)
     }
     outputDir.set(layout.buildDirectory.dir("generated/schoolConfig"))
+    guidePreviewUrl.set(providers.gradleProperty("guidePreviewUrl").map { url ->
+        require(url.matches(Regex("http://(127\\.0\\.0\\.1|10\\.0\\.2\\.2):[0-9]{1,5}"))) {
+            "guidePreviewUrl only accepts an explicit loopback test service"
+        }
+        url
+    }.orElse(""))
+    storeDistribution.set(providers.gradleProperty("storeDistribution").map { it == "true" }.orElse(false))
 }
 
 kotlin {

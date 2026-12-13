@@ -1,13 +1,6 @@
 package com.xingheyuzhuan.shiguangschedule.ui.weather
 
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,16 +16,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,21 +37,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xingheyuzhuan.shiguangschedule.data.weather.Weather
-import com.xingheyuzhuan.shiguangschedule.data.weather.WeatherApi
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
-import kotlin.math.cos
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * 天气卡片（仿小米那种会"下雨"的样式）。
+ * INS 极简杂志风天气详情卡片。
  *
  * 特点：
- *   · 背景随天气/昼夜变色（雨=深蓝灰，晴=暖橙，阴=灰蓝）
- *   · 下雨时卡片里真的在下雨（Canvas 画雨滴，带风斜）
- *   · 未来 12 小时降水概率条形图
- *   · 三日预报，点一下展开 15 天
+ * - 低饱和莫兰迪渐变底色，随晴/阴/雨/雪/夜晚柔和变化；
+ * - 下雨、下雪均自带连续帧丝滑 Canvas 氛围粒子；
+ * - 半透明磨砂质感 12 小时降水柱状图 + 15 日折叠预报 + 穿衣建议。
  */
 @Composable
 internal fun WeatherHeroCard(
@@ -68,102 +59,139 @@ internal fun WeatherHeroCard(
     var expanded by remember { mutableStateOf(false) }
     val w = weather
     val palette = paletteFor(w)
+    val cardEffect = effectFor(code = w.code, isRaining = w.isRaining, isSnowing = w.isSnowing)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(26.dp))
             .clickable { expanded = !expanded },
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent
+        shape = RoundedCornerShape(26.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+        shadowElevation = 6.dp,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(palette.gradient))
         ) {
-            // 雨滴/雪：只在有降水时出现
-            if (w.isRaining) {
-                RainCanvas(severity = w.rainChance)
+            // 卡片内实时雨雪氛围粒子（丝滑连续帧，支持下雨与下雪）
+            if (cardEffect != WeatherEffectKind.None) {
+                CardAtmosphereCanvas(
+                    kind = cardEffect,
+                    severity = w.rainChance,
+                    tint = palette.ink,
+                )
             }
 
-            Column(modifier = Modifier.padding(18.dp)) {
-                // 大字温度
+            Column(modifier = Modifier.padding(20.dp)) {
+                // 顶部温度 & 天气状态
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
-                        "${w.temp}",
-                        fontSize = 72.sp,
-                        fontWeight = FontWeight.Light,
-                        color = palette.ink
+                        text = "${w.temp}",
+                        fontSize = 68.sp,
+                        fontWeight = FontWeight.ExtraLight,
+                        letterSpacing = (-2).sp,
+                        color = palette.ink,
                     )
-                    Text("°", fontSize = 40.sp, color = palette.ink.copy(alpha = 0.8f))
+                    Text(
+                        text = "°",
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Light,
+                        color = palette.ink.copy(alpha = 0.78f),
+                    )
                     Spacer(Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(w.text, fontSize = 17.sp, color = palette.ink)
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = palette.glassFill,
+                            border = BorderStroke(0.8.dp, palette.glassBorder),
+                        ) {
+                            Text(
+                                text = w.text,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.ink,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            "最高 ${w.todayMax}°  最低 ${w.todayMin}°",
+                            text = "H ${w.todayMax}°  ·  L ${w.todayMin}°",
                             fontSize = 13.sp,
-                            color = palette.ink.copy(alpha = 0.8f)
+                            fontWeight = FontWeight.Medium,
+                            color = palette.ink.copy(alpha = 0.82f),
                         )
                         if (w.rainChance > 0) {
                             Text(
-                                "降水概率 ${w.rainChance}%",
-                                fontSize = 13.sp,
-                                color = palette.ink.copy(alpha = 0.8f)
+                                text = "降水概率 ${w.rainChance}%",
+                                fontSize = 12.sp,
+                                color = palette.ink.copy(alpha = 0.74f),
                             )
                         }
                     }
                 }
 
-                if (w.isRaining) {
-                    Spacer(Modifier.height(6.dp))
+                if (w.isRaining || w.isSnowing) {
+                    Spacer(Modifier.height(8.dp))
                     val trend = w.hourly.firstOrNull()?.rainChance ?: w.rainChance
+                    val tip = when {
+                        w.isSnowing -> "窗外飘雪，路面微滑，出门慢些走"
+                        trend >= 80 -> "雨势不小，记得带伞，路上注意防滑"
+                        else -> "空气微湿有小雨，随手带把伞更安心"
+                    }
                     Text(
-                        if (trend >= 80) "雨不小，出门带伞，路上慢点"
-                        else "有雨，带把伞稳妥",
+                        text = tip,
                         fontSize = 13.sp,
-                        color = palette.ink.copy(alpha = 0.9f)
+                        color = palette.ink.copy(alpha = 0.88f),
                     )
                 }
 
-                // 未来 12 小时降水
+                // 未来 12 小时降水柱状图（磨砂玻璃内卡）
                 if (w.hourly.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = 0.18f)
+                        shape = RoundedCornerShape(18.dp),
+                        color = palette.glassFill,
+                        border = BorderStroke(0.8.dp, palette.glassBorder),
                     ) {
-                        Column(Modifier.padding(12.dp)) {
+                        Column(Modifier.padding(14.dp)) {
                             Text(
-                                "未来 12 小时降水概率",
+                                text = "未来 12 小时降水概率",
                                 fontSize = 12.sp,
-                                color = palette.ink.copy(alpha = 0.85f)
+                                fontWeight = FontWeight.Medium,
+                                color = palette.ink.copy(alpha = 0.78f),
                             )
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(56.dp),
+                                    .height(54.dp),
                                 verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 w.hourly.forEach { point ->
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                        horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .width(6.dp)
-                                                .height((4 + point.rainChance / 3).dp)
-                                                .clip(RoundedCornerShape(3.dp))
-                                                .background(palette.ink.copy(alpha = 0.85f))
+                                                .width(5.dp)
+                                                .height((4 + point.rainChance / 3).coerceAtMost(36).dp)
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(
+                                                    palette.ink.copy(
+                                                        alpha = if (point.rainChance >= 40) 0.88f else 0.42f
+                                                    )
+                                                )
                                         )
-                                        Spacer(Modifier.height(4.dp))
+                                        Spacer(Modifier.height(5.dp))
                                         Text(
-                                            point.hour.take(2),
+                                            text = point.hour.take(2),
                                             fontSize = 10.sp,
-                                            color = palette.ink.copy(alpha = 0.7f)
+                                            color = palette.ink.copy(alpha = 0.68f),
                                         )
                                     }
                                 }
@@ -172,7 +200,7 @@ internal fun WeatherHeroCard(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
 
                 // 预报列表
                 val list = if (expanded) w.days else w.days.take(3)
@@ -181,119 +209,202 @@ internal fun WeatherHeroCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 34.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            when (index) {
+                            text = when (index) {
                                 0 -> "今天"
                                 1 -> "明天"
                                 else -> day.label
                             },
                             modifier = Modifier.width(64.dp),
                             fontSize = 14.sp,
-                            color = palette.ink
+                            fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
+                            color = palette.ink,
                         )
-                        Text(day.text, modifier = Modifier.width(64.dp), fontSize = 14.sp, color = palette.ink.copy(alpha = 0.9f))
+                        Text(
+                            text = day.text,
+                            modifier = Modifier.width(68.dp),
+                            fontSize = 13.5.sp,
+                            color = palette.ink.copy(alpha = 0.86f),
+                        )
                         Spacer(Modifier.weight(1f))
-                        Text("${day.min}°", fontSize = 14.sp, color = palette.ink.copy(alpha = 0.75f))
+                        Text("${day.min}°", fontSize = 13.5.sp, color = palette.ink.copy(alpha = 0.72f))
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 8.dp)
-                                .width(56.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(palette.ink.copy(alpha = 0.25f))
+                                .width(52.dp)
+                                .height(3.5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(palette.ink.copy(alpha = 0.24f))
                         )
-                        Text("${day.max}°", fontSize = 14.sp, color = palette.ink)
+                        Text("${day.max}°", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = palette.ink)
                     }
                 }
 
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (expanded) "收起" else "查看近 15 日天气",
+                    text = if (expanded) "收起预报" else "展开近 15 日天气 ▾",
                     fontSize = 12.sp,
-                    color = palette.ink.copy(alpha = 0.8f),
+                    fontWeight = FontWeight.Medium,
+                    color = palette.ink.copy(alpha = 0.78f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { expanded = !expanded }
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = 6.dp),
                 )
 
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "今天穿什么",
-                    fontSize = 12.sp,
-                    color = palette.ink.copy(alpha = 0.85f)
-                )
-                Text(w.outfit, fontSize = 14.sp, color = palette.ink)
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = palette.glassFill,
+                    border = BorderStroke(0.8.dp, palette.glassBorder),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = "今日穿搭灵感",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.ink.copy(alpha = 0.72f),
+                        )
+                        Text(
+                            text = w.outfit,
+                            fontSize = 13.5.sp,
+                            color = palette.ink,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** 随天气变化的配色。 */
-private data class Palette(val gradient: List<Color>, val ink: Color)
+/** 低饱和莫兰迪 INS 配色。 */
+private data class Palette(
+    val gradient: List<Color>,
+    val ink: Color,
+    val glassFill: Color,
+    val glassBorder: Color,
+)
 
 private fun paletteFor(w: Weather): Palette {
     val hour = kotlin.time.Clock.System.now()
-        .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).hour
+        .toLocalDateTime(TimeZone.currentSystemDefault()).hour
     val night = hour < 6 || hour >= 19
     return when {
-        w.isRaining -> Palette(
-            listOf(Color(0xFF3B4A5A), Color(0xFF5C6E80)),
-            Color.White
+        w.isSnowing || w.code in 71..77 || w.code in 85..86 -> Palette(
+            gradient = listOf(Color(0xFF7B8FA3), Color(0xFFAABCCB), Color(0xFFD5E1EC)),
+            ink = Color(0xFF1E2B38),
+            glassFill = Color.White.copy(alpha = 0.34f),
+            glassBorder = Color.White.copy(alpha = 0.52f),
         )
-        w.code in 71..77 -> Palette(
-            listOf(Color(0xFF6E7F93), Color(0xFF9AA9BA)),
-            Color.White
+        w.isRaining -> Palette(
+            gradient = listOf(Color(0xFF4C5E70), Color(0xFF6B7F93), Color(0xFF8C9FB1)),
+            ink = Color(0xFFF8FAFC),
+            glassFill = Color.White.copy(alpha = 0.14f),
+            glassBorder = Color.White.copy(alpha = 0.24f),
         )
         night -> Palette(
-            listOf(Color(0xFF26323F), Color(0xFF445465)),
-            Color.White
+            gradient = listOf(Color(0xFF283342), Color(0xFF3E4E62)),
+            ink = Color(0xFFF1F5F9),
+            glassFill = Color.White.copy(alpha = 0.12f),
+            glassBorder = Color.White.copy(alpha = 0.20f),
         )
         w.text == "晴" -> Palette(
-            listOf(Color(0xFFF2A25C), Color(0xFFF7C98B)),
-            Color(0xFF3A2A18)
+            gradient = listOf(Color(0xFFE7B98A), Color(0xFFF3D5B1), Color(0xFFFBF0DE)),
+            ink = Color(0xFF3E2A14),
+            glassFill = Color.White.copy(alpha = 0.36f),
+            glassBorder = Color.White.copy(alpha = 0.55f),
         )
         else -> Palette(
-            listOf(Color(0xFF8FA8BF), Color(0xFFC3D2DF)),
-            Color(0xFF1F2A33)
+            gradient = listOf(Color(0xFF93A8BC), Color(0xFFBDCAD8), Color(0xFFDFE7EE)),
+            ink = Color(0xFF22303D),
+            glassFill = Color.White.copy(alpha = 0.30f),
+            glassBorder = Color.White.copy(alpha = 0.48f),
         )
     }
 }
 
-/** 卡片里的雨。 */
+/** 详情卡片内部的轻盈雨/雪粒子（连续时间帧，无瞬移）。 */
 @Composable
-private fun RainCanvas(severity: Int) {
-    val count = (severity / 8).coerceIn(8, 26)
-    val drops = remember(count) {
-        List(count) { Random(it).let { r -> Triple(r.nextFloat(), r.nextFloat(), r.nextInt(2) + 1) } }
+private fun CardAtmosphereCanvas(
+    kind: WeatherEffectKind,
+    severity: Int,
+    tint: Color,
+) {
+    var elapsedSec by remember(kind) { mutableFloatStateOf(0f) }
+    LaunchedEffect(kind) {
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (last != 0L) {
+                    elapsedSec += ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                }
+                last = now
+            }
+        }
     }
-    val transition = rememberInfiniteTransition(label = "rain")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rainProgress"
-    )
+
+    val count = if (kind == WeatherEffectKind.Snow) 24 else (severity / 5).coerceIn(14, 28)
+    val seeds = remember(kind, count) {
+        val r = Random(kind.ordinal * 409 + 17)
+        List(count) {
+            floatArrayOf(
+                r.nextFloat(), // x0
+                r.nextFloat(), // y0
+                r.nextFloat(), // speed factor
+                r.nextFloat(), // size / length factor
+                r.nextFloat() * (2f * PI.toFloat()), // phase
+            )
+        }
+    }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        drops.forEach { (fx, fy, speed) ->
-            val startX = fx * w + sin((fy + progress) * 6f) * 12f
-            val y = ((fy + progress * speed) % 1f) * h
-            val len = 14f + 10f * speed
-            drawLine(
-                color = Color.White.copy(alpha = 0.35f),
-                start = Offset(startX, y),
-                end = Offset(startX - 6f, y + len),
-                strokeWidth = 1.6f,
-                cap = StrokeCap.Round
-            )
+        if (kind == WeatherEffectKind.Snow) {
+            seeds.forEach { s ->
+                val speed = 0.07f + s[2] * 0.06f
+                val progress = (s[1] + elapsedSec * speed) % 1.1f - 0.05f
+                val y = progress * h
+                val x = ((s[0] * w + sin(elapsedSec * 0.9f + s[4]) * 12.dp.toPx()) % w + w) % w
+                val rad = (1.6f + s[3] * 2.6f).dp.toPx()
+                val alpha = 0.25f + s[3] * 0.35f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = alpha), Color.Transparent),
+                        center = Offset(x, y),
+                        radius = rad * 1.4f,
+                    ),
+                    radius = rad * 1.4f,
+                    center = Offset(x, y),
+                )
+            }
+        } else {
+            val slope = -0.20f
+            seeds.forEach { s ->
+                val speed = 0.65f + s[2] * 0.45f
+                val progress = (s[1] + elapsedSec * speed) % 1.15f - 0.07f
+                val headY = progress * h
+                val headX = ((s[0] + progress * slope * (h / w.coerceAtLeast(1f))) % 1f + 1f) % 1f * w
+                val len = (18f + s[3] * 22f).dp.toPx()
+                drawLine(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color.Transparent, tint.copy(alpha = 0.22f + s[3] * 0.16f)),
+                        start = Offset(headX - len * slope, headY - len),
+                        end = Offset(headX, headY),
+                    ),
+                    start = Offset(headX - len * slope, headY - len),
+                    end = Offset(headX, headY),
+                    strokeWidth = (0.9f + s[3] * 0.5f).dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
         }
     }
 }

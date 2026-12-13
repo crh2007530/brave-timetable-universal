@@ -284,6 +284,10 @@ fun TodayContent(
                 ),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                // 远程公告（服务器 announcement.json 下发）
+                item {
+                    com.xingheyuzhuan.shiguangschedule.ui.announcement.TodayAnnouncementBanner()
+                }
                 itemsIndexed(state.courses) { _, model ->
                     CourseTimelineItem(model, gridStyle, isDark)
                 }

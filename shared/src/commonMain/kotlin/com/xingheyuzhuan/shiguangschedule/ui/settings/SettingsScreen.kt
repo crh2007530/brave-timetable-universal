@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.xingheyuzhuan.shiguangschedule.Destination
 import com.xingheyuzhuan.shiguangschedule.data.di.TargetPlatform
@@ -46,6 +47,9 @@ import com.xingheyuzhuan.shiguangschedule.ui.components.settingsgroup.SettingsGr
 import com.xingheyuzhuan.shiguangschedule.ui.components.settingsgroup.items.SettingsIcon
 import com.xingheyuzhuan.shiguangschedule.ui.components.settingsgroup.items.SettingsRow
 import com.xingheyuzhuan.shiguangschedule.ui.components.settingsgroup.items.SettingsSwitchRow
+import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.BuildSchoolConfig
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
@@ -468,6 +472,16 @@ private fun AdvancedSettingsSection(
     modifier: Modifier = Modifier,
     onNavigate: (Destination) -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
+    val privacyPolicy = remember {
+        val raw = BuildSchoolConfig.PRIVACY_POLICY_URL
+        val link = runCatching { Url(raw) }.getOrNull()
+        raw.takeIf {
+            link?.protocol == URLProtocol.HTTPS && link.host.isNotBlank() && link.user == null && link.password == null
+        }
+    }
+    val filingNumber = BuildSchoolConfig.APP_FILING_NUMBER
+    var linkError by remember { mutableStateOf(false) }
     SettingsGroupCard(
         modifier = modifier,
         title = stringResource(Res.string.section_title_advanced_features)
@@ -478,6 +492,20 @@ private fun AdvancedSettingsSection(
         if (com.xingheyuzhuan.shiguangschedule.data.feedback.FeedbackClient.enabled) {
             item { FeedbackButton() }
         }
+        if (privacyPolicy != null) item {
+            SettingsRow(
+                title = "隐私政策",
+                onClick = { linkError = runCatching { uriHandler.openUri(privacyPolicy) }.isFailure },
+            )
+        }
+        if (filingNumber.isNotBlank()) item {
+            SettingsRow(
+                title = "App 备案编号",
+                subtitle = filingNumber,
+                onClick = { linkError = runCatching { uriHandler.openUri("https://beian.miit.gov.cn/") }.isFailure },
+            )
+        }
+        if (linkError) item { Text("链接打开失败，请检查浏览器设置。") }
         item {
             SettingsRow(
                 title = stringResource(Res.string.item_course_conversion),
@@ -555,6 +583,22 @@ private fun AdvancedSettingsSection(
                     SettingsIcon(imageVector = vectorResource(Res.drawable.chevron_right_24px))
                 }
             )
+        }
+        item {
+            var showPeriodDialog by remember { mutableStateOf(false) }
+            SettingsRow(
+                title = "暖心经期预测",
+                subtitle = "仅存本机 · 月历预测与校园页显示开关",
+                onClick = { showPeriodDialog = true },
+                trailing = {
+                    SettingsIcon(imageVector = vectorResource(Res.drawable.chevron_right_24px))
+                }
+            )
+            if (showPeriodDialog) {
+                com.xingheyuzhuan.shiguangschedule.ui.campus.period.PeriodTrackerDialogHost(
+                    onDismiss = { showPeriodDialog = false }
+                )
+            }
         }
         item {
             SettingsRow(

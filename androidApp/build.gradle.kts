@@ -1,5 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
 import groovy.json.JsonSlurper
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -7,6 +8,17 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.koin.compiler)
+}
+
+abstract class VerifyStoreSubmissionTask : DefaultTask() {
+    @get:Input
+    abstract val missingInputs: ListProperty<String>
+
+    @TaskAction
+    fun verify() {
+        val problems = missingInputs.get()
+        check(problems.isEmpty()) { "Store submission is missing: ${problems.joinToString()}" }
+    }
 }
 
 kotlin {
@@ -51,6 +63,8 @@ val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
     !releaseStorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
+val enableDebugUsageStats = providers.gradleProperty("enableDebugUsageStats").orNull == "true"
+val storeDistribution = providers.gradleProperty("storeDistribution").orNull == "true"
 
 android {
     namespace = "com.xingheyuzhuan.shiguangschedule"
@@ -60,12 +74,17 @@ android {
         applicationId = "com.brave.timetable.$safeSchoolId"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 63
-        versionName = "0.8.9-$safeSchoolId"
+        versionCode = 67
+        versionName = "0.8.10-$safeSchoolId"
 
+        val configuredUsagePingUrl = (schoolConfigMap["usagePingUrl"] as? String).orEmpty().trim()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
         resValue("string", "app_name", configuredAppName)
+        buildConfigField("boolean", "USAGE_STATS_ENABLED", "false")
+        buildConfigField("String", "USAGE_PING_URL", "\"$configuredUsagePingUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        if (storeDistribution) ndk.abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
     }
 
     signingConfigs {
@@ -83,6 +102,7 @@ android {
         // debug 包加 .dev 后缀：和正式签名版共存，不动现场数据
         debug {
             applicationIdSuffix = ".dev"
+            buildConfigField("boolean", "USAGE_STATS_ENABLED", enableDebugUsageStats.toString())
         }
         release {
             if (hasReleaseSigning) {
@@ -101,12 +121,14 @@ android {
 
     splits {
         abi {
-            isEnable = true
+            isEnable = !storeDistribution
             exclude("mips", "mips64", "armeabi", "riscv64", "x86")
             isUniversalApk = false
             include("armeabi-v7a", "arm64-v8a", "x86_64")
         }
     }
+
+    if (storeDistribution) sourceSets.getByName("release").manifest.srcFile("src/store/AndroidManifest.xml")
 
     buildFeatures {
         compose = true
@@ -117,6 +139,45 @@ android {
     androidResources {
         generateLocaleConfig = true
         localeFilters += listOf("zh", "zh-rCN", "zh-rTW", "en")
+    }
+}
+
+val storeSubmissionProblems = buildList {
+    val privacyUrl = runCatching { URI((schoolConfigMap["privacyPolicyUrl"] as? String).orEmpty().trim()) }.getOrNull()
+    val filingNumber = (schoolConfigMap["appFilingNumber"] as? String).orEmpty().trim()
+    val guideUrl = (schoolConfigMap["campusGuideUrl"] as? String).orEmpty().trim()
+    val guideUri = runCatching { URI(guideUrl) }.getOrNull()
+    if (!storeDistribution) add("-PstoreDistribution=true")
+    if (!hasReleaseSigning || !rootProject.file(releaseStorePath!!).isFile) add("release signing keystore")
+    if (privacyUrl?.scheme != "https" || privacyUrl.host.isNullOrBlank() || privacyUrl.userInfo != null) {
+        add("HTTPS privacyPolicyUrl in school.json")
+    }
+    if (filingNumber.isBlank()) add("appFilingNumber in school.json for mainland China stores")
+    if (guideUrl.isNotBlank() && (
+            guideUri?.scheme != "https" || guideUri.host.isNullOrBlank() ||
+                guideUri.userInfo != null || guideUri.query != null || guideUri.fragment != null
+            )) {
+        add("HTTPS campusGuideUrl without credentials, query or fragment")
+    }
+}
+
+val verifyStoreSubmission = tasks.register<VerifyStoreSubmissionTask>("verifyStoreSubmission") {
+    group = "verification"
+    description = "Checks the inputs for the Android store package."
+    missingInputs.set(storeSubmissionProblems)
+}
+
+tasks.register("assembleStorePackage") {
+    group = "build"
+    description = "Verifies mainland China store inputs and builds signed release APKs."
+    dependsOn(verifyStoreSubmission, "assembleRelease")
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    if (providers.gradleProperty("guidePreviewUrl").isPresent) {
+        doFirst { error("guidePreviewUrl is for debug APKs only") }
+    }
+    if (gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "assembleStorePackage" }) {
+        dependsOn(verifyStoreSubmission)
     }
 }
 

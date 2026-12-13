@@ -1,0 +1,45 @@
+{
+  "name": "西工吃喝玩乐",
+  "merchantContact": "微信：请替换为你的微信号（备注：商家合作）",
+  "shops": [
+    {
+      "id": "east_gate_billiards_demo",
+      "name": "东门星牌台球俱乐部（示例）",
+      "category": "billiards",
+      "area": "未央东门商业街",
+      "address": "西安市未央区学府中路东门商业街2楼",
+      "walkFrom": "东门",
+      "walkMinutes": 6,
+      "averageYuan": "28",
+      "hours": "10:00–02:00",
+      "promoted": true,
+      "adSlot": "featured",
+      "promotedUntil": "2027-06-30",
+      "perk": "出示 Brave 课表，首小时立减 8 元",
+      "coverUrl": "",
+      "photos": [],
+      "deals": [
+        {
+          "title": "双人 2 小时畅打",
+          "terms": "工作日全天可用，免预约，节假日通用",
+          "offers": [
+            {
+              "platform": "meituan",
+              "url": "https://www.dianping.com/",
+              "priceYuan": "39.9",
+              "checkedOn": "2026-12-13",
+              "validUntil": "2027-03-31"
+            },
+            {
+              "platform": "douyin",
+              "url": "https://www.douyin.com/",
+              "priceYuan": "36.9",
+              "checkedOn": "2026-12-13",
+              "validUntil": "2027-03-31"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

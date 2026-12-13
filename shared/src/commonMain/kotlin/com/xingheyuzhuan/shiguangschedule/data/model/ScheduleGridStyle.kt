@@ -100,18 +100,19 @@ data class ScheduleGridStyle(
         val DEFAULT_FONT_SCALE = 1f
 
         val DEFAULT_COLOR_MAPS = listOf(
-            DualColor(light = Color(0xFFE0D7FC), dark = Color(0xFF342B48)),
-            DualColor(light = Color(0xFFFBD7E0), dark = Color(0xFF412B36)),
-            DualColor(light = Color(0xFFCDE7FB), dark = Color(0xFF1A3647)),
-            DualColor(light = Color(0xFFC8EFE9), dark = Color(0xFF143A35)),
-            DualColor(light = Color(0xFFD8EFCB), dark = Color(0xFF293E28)),
-            DualColor(light = Color(0xFFFBE4B8), dark = Color(0xFF423421)),
-            DualColor(light = Color(0xFFD4DCF9), dark = Color(0xFF263549)),
-            DualColor(light = Color(0xFFF5D0EE), dark = Color(0xFF3C2A40)),
-            DualColor(light = Color(0xFFD0EDEB), dark = Color(0xFF183941)),
-            DualColor(light = Color(0xFFF9D9C9), dark = Color(0xFF442B2A)),
-            DualColor(light = Color(0xFFD3ECD7), dark = Color(0xFF1C3B32)),
-            DualColor(light = Color(0xFFF7E0C9), dark = Color(0xFF413324)),
+            // 12 套低饱和奶油莫兰迪 INS 课程块配色
+            DualColor(light = Color(0xFFE8ECE6), dark = Color(0xFF2A322B)), // 鼠尾草浅绿
+            DualColor(light = Color(0xFFE6ECF2), dark = Color(0xFF26303A)), // 雾霾海盐蓝
+            DualColor(light = Color(0xFFF4E8DC), dark = Color(0xFF3A2F26)), // 奶油杏仁
+            DualColor(light = Color(0xFFF2E5E7), dark = Color(0xFF392B2E)), // 干枯玫瑰粉
+            DualColor(light = Color(0xFFECE8F2), dark = Color(0xFF312C3A)), // 燕麦烟熏紫
+            DualColor(light = Color(0xFFF3ECD8), dark = Color(0xFF383223)), // 暖沙麦穗黄
+            DualColor(light = Color(0xFFE2EEED), dark = Color(0xFF243433)), // 薄荷雾青
+            DualColor(light = Color(0xFFF5E6DF), dark = Color(0xFF3B2D28)), // 陶土蜜桃
+            DualColor(light = Color(0xFFE7EBDF), dark = Color(0xFF2D3326)), // 抹茶拿铁
+            DualColor(light = Color(0xFFEAECEB), dark = Color(0xFF2E3130)), // 亚麻冷灰
+            DualColor(light = Color(0xFFF0E6EE), dark = Color(0xFF372C35)), // 雾藕香芋
+            DualColor(light = Color(0xFFEDE7DC), dark = Color(0xFF342E25)), // 燕麦拿铁
         )
 
         /**

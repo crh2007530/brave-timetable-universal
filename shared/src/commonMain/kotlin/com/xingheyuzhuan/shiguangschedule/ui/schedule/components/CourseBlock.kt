@@ -129,7 +129,19 @@ fun CourseBlock(
             }
         }
         else -> {
-            if (isFloating) Modifier.border(borderWidth, borderColor, shape) else Modifier
+            if (isFloating) {
+                Modifier.border(borderWidth, borderColor, shape)
+            } else {
+                Modifier.border(
+                    width = 0.75.dp,
+                    color = if (useMutedColors) {
+                        theme.outlineVariant.copy(alpha = 0.55f)
+                    } else {
+                        accentColor.copy(alpha = 0.24f * currentAlpha)
+                    },
+                    shape = shape
+                )
+            }
         }
     }
 

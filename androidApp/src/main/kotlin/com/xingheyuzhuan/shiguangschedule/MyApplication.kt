@@ -35,5 +35,12 @@ class MyApplication : Application(), Configuration.Provider {
             workManagerFactory()
         }
 
+        if (BuildConfig.USAGE_STATS_ENABLED) {
+            com.xingheyuzhuan.shiguangschedule.data.stats.UsagePing.reportOnceADay(
+                context = this,
+                version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }
+                    .getOrNull().orEmpty(),
+            )
+        }
     }
 }

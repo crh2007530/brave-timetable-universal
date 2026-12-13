@@ -17,7 +17,7 @@ import com.xingheyuzhuan.shiguangschedule.data.model.AppThemePreset
  * 供 UI 层判断"当前整体是不是深色"，用于换图、Canvas 绘制等场景。
  */
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
-val LocalAppThemePreset = staticCompositionLocalOf { AppThemePreset.NAILOONG }
+val LocalAppThemePreset = staticCompositionLocalOf { AppThemePreset.DEFAULT }
 
 /**
  * 平台能力：获取当前系统深色状态（响应式）。
@@ -68,7 +68,7 @@ fun ShiguangScheduleTheme(
     customLightPrimary: Color = DefaultThemeColor,
     customDarkPrimary: Color = DefaultThemeColor,
     themeMode: AppThemeMode = AppThemeMode.FOLLOW_SYSTEM,
-    themePreset: AppThemePreset = AppThemePreset.NAILOONG,
+    themePreset: AppThemePreset = AppThemePreset.DEFAULT,
     content: @Composable () -> Unit
 ) {
     val baseScheme = if (themePreset == AppThemePreset.NAILOONG) {
@@ -81,36 +81,44 @@ fun ShiguangScheduleTheme(
         themePreset == AppThemePreset.NAILOONG -> baseScheme.nailoongSurfaces(darkTheme)
         dynamicColor || seed != DefaultThemeColor -> baseScheme
         darkTheme -> baseScheme.copy(
-            primary = Color(0xFF61E7D0),
-            onPrimary = Color(0xFF00382E),
-            primaryContainer = Color(0xFF133E39),
-            onPrimaryContainer = Color(0xFFB1F5E9),
-            background = Color(0xFF101519),
-            surface = Color(0xFF101519),
-            surfaceContainerLowest = Color(0xFF0D1115),
-            surfaceContainerLow = Color(0xFF171E24),
-            surfaceContainer = Color(0xFF1D262D),
-            surfaceContainerHigh = Color(0xFF232D35),
-            surfaceContainerHighest = Color(0xFF2B3740),
-            outlineVariant = Color(0xFF374952),
-            onSurface = Color(0xFFE9F0F3),
-            onSurfaceVariant = Color(0xFFB8C8D0)
+            primary = Color(0xFFD8BE9E),
+            onPrimary = Color(0xFF2B2117),
+            primaryContainer = Color(0xFF3E3328),
+            onPrimaryContainer = Color(0xFFF3E7D7),
+            secondaryContainer = Color(0xFF332C25),
+            onSecondaryContainer = Color(0xFFEAE0D4),
+            background = Color(0xFF151311),
+            surface = Color(0xFF1D1A17),
+            surfaceContainerLowest = Color(0xFF12100E),
+            surfaceContainerLow = Color(0xFF231F1B),
+            surfaceContainer = Color(0xFF2A2520),
+            surfaceContainerHigh = Color(0xFF332D27),
+            surfaceContainerHighest = Color(0xFF3D362F),
+            outline = Color(0xFF8C8074),
+            outlineVariant = Color(0xFF3A342D),
+            onSurface = Color(0xFFF3EDE5),
+            onSurfaceVariant = Color(0xFFB8ACA0)
         )
         else -> baseScheme.copy(
-            primary = Color(0xFF3F6351),
-            onPrimary = Color.White,
-            primaryContainer = Color(0xFFDDEBDF),
-            onPrimaryContainer = Color(0xFF264938),
-            background = Color(0xFFFBFAF7),
-            surface = Color.White,
-            surfaceContainerLowest = Color.White,
-            surfaceContainerLow = Color(0xFFF2F3ED),
-            surfaceContainer = Color(0xFFEDEFE7),
-            surfaceContainerHigh = Color(0xFFE5E8DE),
-            surfaceContainerHighest = Color(0xFFDDE2D7),
-            outlineVariant = Color(0xFFD1D9CC),
-            onSurface = Color(0xFF25312A),
-            onSurfaceVariant = Color(0xFF546257)
+            primary = Color(0xFF6B5340),
+            onPrimary = Color(0xFFFFFDF9),
+            primaryContainer = Color(0xFFECE2D4),
+            onPrimaryContainer = Color(0xFF3F2E21),
+            secondary = Color(0xFF8A7562),
+            onSecondary = Color(0xFFFFFDF9),
+            secondaryContainer = Color(0xFFF2ECE2),
+            onSecondaryContainer = Color(0xFF47372A),
+            background = Color(0xFFFAF7F2),
+            surface = Color(0xFFFFFEFC),
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFF5F1E8),
+            surfaceContainer = Color(0xFFEEE8DC),
+            surfaceContainerHigh = Color(0xFFE7E0D3),
+            surfaceContainerHighest = Color(0xFFDFD6C7),
+            outline = Color(0xFF9C9083),
+            outlineVariant = Color(0xFFE6DFD3),
+            onSurface = Color(0xFF2B241E),
+            onSurfaceVariant = Color(0xFF766B60)
         )
     }
 

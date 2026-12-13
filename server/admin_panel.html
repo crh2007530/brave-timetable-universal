@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>西工吃喝玩乐 · 商家运营与录店后台</title>
+<style>
+  :root {
+    --bg: #FAF7F2; --card: #FFFEFC; --soft: #F5F1E8; --primary: #6B5340;
+    --on-primary: #FFFDF9; --border: #E6DFD3; --text: #2B241E; --muted: #766B60;
+    --ok-bg: #E6F0E8; --ok-fg: #2E6837; --err-bg: #FBECE9; --err-fg: #9A2B20;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    background: var(--bg); color: var(--text); padding: 16px; max-width: 960px; margin: 0 auto 48px;
+  }
+  h1 { font-size: 22px; font-weight: 800; }
+  .kicker { font-size: 11px; letter-spacing: 1.3px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-top: 14px; }
+  .tabs { display: flex; gap: 6px; background: var(--soft); border: 1px solid var(--border); border-radius: 999px; padding: 4px; margin-top: 14px; }
+  .tab { flex: 1; text-align: center; padding: 9px 0; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .tab.active { background: var(--primary); color: var(--on-primary); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--soft); color: var(--text); font-size: 13.5px; font-family: inherit;
+  }
+  .btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .btn.danger { background: var(--err-bg); color: var(--err-fg); border-color: transparent; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .shop-item { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--soft); margin-top: 10px; }
+  .shop-thumb { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #EAE2D6; flex-shrink: 0; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #ECE2D4; color: #3F2E21; }
+  .toast { position: fixed; top: 16px; right: 16px; padding: 10px 16px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 13px; font-weight: 700; display: none; z-index: 99; }
+  .preview-photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .preview-photos img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+  .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; text-align: center; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px; }
+  .stat-box strong { display: block; font-size: 16px; color: var(--primary); }
+  .stat-box span { font-size: 11px; color: var(--muted); }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="kicker">CAMPUS GUIDE ADMIN · MOBILE READY</div>
+<div class="row" style="justify-content:space-between;">
+  <h1>西工吃喝玩乐 · 商家运营后台</h1>
+  <button class="btn hide" id="btnLogout" onclick="logout()">退出登录</button>
+</div>
+
+<!-- 登录卡 -->
+<div class="card" id="loginCard">
+  <label>管理员口令（启动参数 --admin-token 的值）</label>
+  <div class="row" style="margin-top:6px;">
+    <input type="password" id="tokenInput" placeholder="输入管理口令" style="flex:1;" />
+    <button class="btn primary" onclick="login()">进入后台</button>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="mainApp" class="hide">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('shops', this)">店铺录入</div>
+    <div class="tab" onclick="switchTab('stats', this)">商家战报</div>
+    <div class="tab" onclick="switchTab('mod', this)">评价审核</div>
+    <div class="tab" onclick="switchTab('settings', this)">合作配置</div>
+  </div>
+
+  <!-- Tab 1: 店铺录入与管理 -->
+  <div id="pane-shops">
+    <div class="card">
+      <h3 style="margin-bottom:12px;" id="formTitle">新增 / 编辑店铺</h3>
+      <div class="grid">
+        <div><label>店铺 ID（小写字母/数字/下划线）*</label><input id="fId" placeholder="如 xigong_billiards_01" /></div>
+        <div><label>店名 *</label><input id="fName" placeholder="如 东门星牌台球俱乐部" /></div>
+        <div>
+          <label>分类 *</label>
+          <select id="fCategory">
+            <option value="food">餐饮</option><option value="drinks">奶茶咖啡</option>
+            <option value="billiards">台球</option><option value="chess_cards">棋牌</option>
+            <option value="beads">拼豆</option><option value="hair">理发店</option>
+            <option value="nails">美甲</option><option value="internet_cafe">网吧</option>
+            <option value="board_games">桌游</option><option value="arcade">电玩</option>
+            <option value="ktv">KTV</option><option value="sports">运动</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+        <div><label>片区 / 街区 *</label><input id="fArea" placeholder="如 未央东门商业街" /></div>
+        <div><label>出发校门</label><input id="fWalkFrom" placeholder="如 东门" /></div>
+        <div><label>步行分钟</label><input id="fWalkMin" type="number" min="1" max="180" placeholder="如 6" /></div>
+        <div><label>人均价（元）</label><input id="fAvg" placeholder="如 28" /></div>
+        <div><label>营业时间</label><input id="fHours" placeholder="如 10:00–02:00" /></div>
+        <div><label>高德可搜地址</label><input id="fAddress" placeholder="如 西安市未央区学府中路xx号" /></div>
+        <div>
+          <label>广告位级别</label>
+          <select id="fAdSlot">
+            <option value="none">普通自然收录（免费）</option>
+            <option value="category_top">分类置顶位（收费）</option>
+            <option value="featured">首页精选推广位（高价）</option>
+          </select>
+        </div>
+        <div><label>推广到期日（留空则长期）</label><input id="fUntil" type="date" /></div>
+        <div><label>课表专属到店福利（亮屏暗号）</label><input id="fPerk" placeholder="如 出示课表首小时立减 8 元" /></div>
+      </div>
+
+      <!-- 照片上传 -->
+      <div style="margin-top:14px;">
+        <label>封面图（支持手机直接拍照/相册上传，自动托管）</label>
+        <div class="row">
+          <input id="fCover" placeholder="/media/xxx.jpg 或 https://..." style="flex:1;" />
+          <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp" class="hide" onchange="uploadSingle('cover')" />
+          <button class="btn" onclick="document.getElementById('coverFile').click()">📷 上传封面</button>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>详情实拍图集（最多 6 张，门头/环境/价目表）</label>
+        <div class="row">
+          <input type="file" id="galleryFile" accept="image/jpeg,image/png,image/webp" class="hide" onchange="uploadSingle('gallery')" />
+          <button class="btn" onclick="document.getElementById('galleryFile').click()">➕ 添加实拍图</button>
+          <button class="btn" onclick="currentPhotos=[];renderPhotos()">清空图集</button>
+        </div>
+        <div class="preview-photos" id="photoPreview"></div>
+      </div>
+
+      <!-- 团购配置（快捷1组） -->
+      <div style="margin-top:14px;padding:12px;background:var(--soft);border-radius:14px;">
+        <label style="color:var(--text);">可选团购比价（美团 / 抖音同款套餐）</label>
+        <div class="grid" style="margin-top:6px;">
+          <div><label>套餐名</label><input id="dTitle" placeholder="如 双人2小时畅打" /></div>
+          <div><label>使用规则</label><input id="dTerms" placeholder="如 工作日全天可用，免预约" /></div>
+          <div><label>美团/大众点评 HTTPS 链接</label><input id="dMtUrl" placeholder="https://www.dianping.com/..." /></div>
+          <div><label>美团核对价（元）</label><input id="dMtPrice" placeholder="如 39.9" /></div>
+          <div><label>抖音 HTTPS 链接</label><input id="dDyUrl" placeholder="https://www.douyin.com/..." /></div>
+          <div><label>抖音核对价（元）</label><input id="dDyPrice" placeholder="如 36.9" /></div>
+          <div><label>价格有效期至</label><input id="dValid" type="date" /></div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px;">
+        <button class="btn primary" onclick="saveShop()">💾 保存并立即上线</button>
+        <button class="btn" onclick="resetForm()">重置表单</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>已收录店铺（<span id="shopCount">0</span>）</h3>
+        <button class="btn" onclick="loadCatalog()">刷新列表</button>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 商家战报统计 -->
+  <div id="pane-stats" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>商家推广效果战报（用于发给老板促续费）</h3>
+        <div class="row">
+          <button class="btn" onclick="loadStats(7)">近 7 天</button>
+          <button class="btn primary" onclick="loadStats(30)">近 30 天</button>
+        </div>
+      </div>
+      <div id="statsList" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: 评价审核 & 发码 -->
+  <div id="pane-mod" class="hide">
+    <div class="card">
+      <h3>生成学生核验发评码</h3>
+      <div class="row" style="margin-top:8px;">
+        <input id="refInput" placeholder="可选随机成员引用（留空自动生成）" style="flex:1;" />
+        <button class="btn primary" onclick="issueCode()">生成访问码</button>
+      </div>
+      <div id="issuedCodeBox" style="margin-top:8px;font-size:13px;word-break:break-all;color:var(--primary);font-weight:700;"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>待审评价 / 昵称 / 举报队列</h3>
+        <button class="btn" onclick="loadQueue()">刷新队列</button>
+      </div>
+      <div id="queueBox" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Tab 4: 合作配置 -->
+  <div id="pane-settings" class="hide">
+    <div class="card">
+      <h3 style="margin-bottom:10px;">专区名称与招商合作入口</h3>
+      <div class="grid">
+        <div><label>专区名称</label><input id="sName" placeholder="西工吃喝玩乐" /></div>
+        <div><label>商家合作联系方式（显示在 App 底部）</label><input id="sContact" placeholder="如 微信：xatu_brave（备注商家合作）" /></div>
+      </div>
+      <button class="btn primary" style="margin-top:12px;" onclick="saveSettings()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = sessionStorage.getItem('guide_admin_token') || '';
+let catalog = { name: '', merchantContact: '', shops: [] };
+let currentPhotos = [];
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 2600);
+}
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'Authorization': 'Bearer ' + token }, opts.headers || {});
+  const res = await fetch(path, Object.assign({}, opts, { headers }));
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+async function login() {
+  token = document.getElementById('tokenInput').value.trim();
+  if (!token) return toast('请输入口令');
+  try {
+    await loadCatalog();
+    sessionStorage.setItem('guide_admin_token', token);
+    document.getElementById('loginCard').classList.add('hide');
+    document.getElementById('mainApp').classList.remove('hide');
+    document.getElementById('btnLogout').classList.remove('hide');
+    toast('登录成功');
+  } catch (e) { toast('登录失败：' + e.message); }
+}
+function logout() {
+  sessionStorage.removeItem('guide_admin_token'); location.reload();
+}
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['shops','stats','mod','settings'].forEach(k => document.getElementById('pane-' + k).classList.toggle('hide', k !== id));
+  if (id === 'stats') loadStats(30);
+  if (id === 'mod') loadQueue();
+}
+async function loadCatalog() {
+  catalog = await api('/admin/api/catalog');
+  document.getElementById('sName').value = catalog.name || '';
+  document.getElementById('sContact').value = catalog.merchantContact || '';
+  document.getElementById('shopCount').textContent = catalog.shops.length;
+  const box = document.getElementById('shopList');
+  box.innerHTML = catalog.shops.map(s => `
+    <div class="shop-item">
+      ${s.coverUrl ? `<img class="shop-thumb" src="${s.coverUrl}" />` : `<div class="shop-thumb"></div>`}
+      <div style="flex:1;min-width:0;">
+        <div class="row"><strong>${s.name}</strong> ${s.adSlot && s.adSlot !== 'none' ? `<span class="badge">${s.adSlot==='featured'?'首页精选':'分类置顶'} ${s.promotedUntil||''}</span>` : ''}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${s.id} · ${s.area} · ${s.perk || '暂无福利文案'}</div>
+      </div>
+      <div class="row">
+        <button class="btn" onclick="editShop('${s.id}')">编辑</button>
+        <button class="btn danger" onclick="delShop('${s.id}')">删除</button>
+      </div>
+    </div>`).join('') || '<p style="color:var(--muted);margin-top:10px;">还没有店铺，快用上方表单录入第一家吧。</p>';
+}
+function renderPhotos() {
+  document.getElementById('photoPreview').innerHTML = currentPhotos.map((u, i) => `<img src="${u}" onclick="currentPhotos.splice(${i},1);renderPhotos()" title="点击移除" />`).join('');
+}
+async function uploadSingle(kind) {
+  const input = document.getElementById(kind === 'cover' ? 'coverFile' : 'galleryFile');
+  const file = input.files[0]; if (!file) return;
+  try {
+    const data = await api('/admin/api/upload', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+    if (kind === 'cover') document.getElementById('fCover').value = data.url;
+    else { if (currentPhotos.length < 6) currentPhotos.push(data.url); renderPhotos(); }
+    toast('图片上传成功');
+  } catch (e) { toast('上传失败：' + e.message); }
+  input.value = '';
+}
+function editShop(id) {
+  const s = catalog.shops.find(x => x.id === id); if (!s) return;
+  document.getElementById('fId').value = s.id;
+  document.getElementById('fName').value = s.name;
+  document.getElementById('fCategory').value = s.category;
+  document.getElementById('fArea').value = s.area;
+  document.getElementById('fWalkFrom').value = s.walkFrom || '';
+  document.getElementById('fWalkMin').value = s.walkMinutes || '';
+  document.getElementById('fAvg').value = s.averageYuan || '';
+  document.getElementById('fHours').value = s.hours || '';
+  document.getElementById('fAddress').value = s.address || '';
+  document.getElementById('fAdSlot').value = s.adSlot || (s.promoted ? 'featured' : 'none');
+  document.getElementById('fUntil').value = s.promotedUntil || '';
+  document.getElementById('fPerk').value = s.perk || '';
+  document.getElementById('fCover').value = s.coverUrl || '';
+  currentPhotos = [...(s.photos || [])]; renderPhotos();
+  const d = (s.deals || [])[0];
+  document.getElementById('dTitle').value = d ? d.title : '';
+  document.getElementById('dTerms').value = d ? d.terms : '';
+  const mt = d && d.offers.find(o => o.platform === 'meituan');
+  const dy = d && d.offers.find(o => o.platform === 'douyin');
+  document.getElementById('dMtUrl').value = mt ? mt.url : '';
+  document.getElementById('dMtPrice').value = mt ? mt.priceYuan : '';
+  document.getElementById('dDyUrl').value = dy ? dy.url : '';
+  document.getElementById('dDyPrice').value = dy ? dy.priceYuan : '';
+  document.getElementById('dValid').value = (mt && mt.validUntil) || (dy && dy.validUntil) || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function resetForm() {
+  ['fId','fName','fArea','fWalkFrom','fWalkMin','fAvg','fHours','fAddress','fUntil','fPerk','fCover','dTitle','dTerms','dMtUrl','dMtPrice','dDyUrl','dDyPrice','dValid'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('fAdSlot').value = 'none';
+  currentPhotos = []; renderPhotos();
+}
+async function saveShop() {
+  const today = new Date().toISOString().slice(0, 10);
+  const deals = [];
+  const dTitle = document.getElementById('dTitle').value.trim();
+  const mtUrl = document.getElementById('dMtUrl').value.trim();
+  const dyUrl = document.getElementById('dDyUrl').value.trim();
+  if (dTitle && (mtUrl || dyUrl)) {
+    const offers = [];
+    const valid = document.getElementById('dValid').value.trim();
+    const mtPrice = document.getElementById('dMtPrice').value.trim();
+    const dyPrice = document.getElementById('dDyPrice').value.trim();
+    if (mtUrl) offers.push({ platform: 'meituan', url: mtUrl, priceYuan: mtPrice, checkedOn: mtPrice ? today : '', validUntil: mtPrice ? (valid || today) : '' });
+    if (dyUrl) offers.push({ platform: 'douyin', url: dyUrl, priceYuan: dyPrice, checkedOn: dyPrice ? today : '', validUntil: dyPrice ? (valid || today) : '' });
+    deals.push({ title: dTitle, terms: document.getElementById('dTerms').value.trim() || '以平台团购页说明为准', offers });
+  }
+  const adSlot = document.getElementById('fAdSlot').value;
+  const walkVal = document.getElementById('fWalkMin').value.trim();
+  const payload = {
+    id: document.getElementById('fId').value.trim(),
+    name: document.getElementById('fName').value.trim(),
+    category: document.getElementById('fCategory').value,
+    area: document.getElementById('fArea').value.trim(),
+    walkFrom: document.getElementById('fWalkFrom').value.trim(),
+    walkMinutes: walkVal ? parseInt(walkVal, 10) : null,
+    averageYuan: document.getElementById('fAvg').value.trim(),
+    hours: document.getElementById('fHours').value.trim(),
+    address: document.getElementById('fAddress').value.trim(),
+    adSlot, promoted: adSlot !== 'none',
+    promotedUntil: document.getElementById('fUntil').value.trim(),
+    perk: document.getElementById('fPerk').value.trim(),
+    coverUrl: document.getElementById('fCover').value.trim(),
+    photos: currentPhotos,
+    deals,
+  };
+  try {
+    await api('/admin/api/shops', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    toast('已保存并实时上线');
+    resetForm(); await loadCatalog();
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+async function delShop(id) {
+  if (!confirm('确认下架删除 ' + id + '？')) return;
+  await api('/admin/api/shops/' + id, { method: 'DELETE' });
+  toast('已删除'); await loadCatalog();
+}
+async function saveSettings() {
+  try {
+    await api('/admin/api/settings', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: document.getElementById('sName').value.trim(), merchantContact: document.getElementById('sContact').value.trim() })
+    });
+    toast('合作配置已生效');
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+async function loadStats(days) {
+  const data = await api('/admin/api/stats?days=' + days);
+  document.getElementById('statsList').innerHTML = data.shops.map(s => {
+    const p = s.period;
+    const reportText = `【${catalog.name || '西工吃喝玩乐'}·近${days}天推广战报】${s.name}：曝光 ${p.impression} 次，进店查看 ${p.detail} 次，高德导航 ${p.map} 次，团购点击 ${p.deal} 次，亮屏福利 ${p.perk} 次。`;
+    return `<div style="background:var(--soft);border-radius:16px;padding:12px;margin-bottom:10px;">
+      <div class="row" style="justify-content:space-between;">
+        <strong>${s.name}</strong>
+        <button class="btn" onclick="navigator.clipboard.writeText('${reportText.replace(/'/g,"")}');toast('战报已复制，可直接发给老板')">复制战报</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><strong>${p.impression}</strong><span>曝光</span></div>
+        <div class="stat-box"><strong>${p.detail}</strong><span>进店</span></div>
+        <div class="stat-box"><strong>${p.map}</strong><span>导航</span></div>
+        <div class="stat-box"><strong>${p.deal}</strong><span>团购</span></div>
+        <div class="stat-box"><strong>${p.perk}</strong><span>亮屏福利</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function loadQueue() {
+  const q = await api('/admin/api/queue');
+  const html = [];
+  q.pendingReviews.forEach(r => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[评价] ${r.shop_id} · ${r.nickname}</strong><div style="font-size:12px;margin-top:4px;">${r.text} ${r.paid_yuan ? '(实付¥'+r.paid_yuan+')':''}</div></div><button class="btn primary" onclick="mod({action:'approve',id:'${r.public_id}'})">通过</button><button class="btn danger" onclick="mod({action:'reject',id:'${r.public_id}'})">驳回</button></div>`));
+  q.pendingNicknames.forEach(n => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[昵称] ${n.current_nickname} → ${n.requested_nickname}</strong></div><button class="btn primary" onclick="mod({action:'approve-nickname',accountId:${n.account_id},nickname:'${n.requested_nickname}'})">通过</button><button class="btn danger" onclick="mod({action:'reject-nickname',accountId:${n.account_id},nickname:'${n.requested_nickname}'})">驳回</button></div>`));
+  q.openReports.forEach(r => html.push(`<div class="shop-item"><div style="flex:1;"><strong>[举报/纠错] ${r.shop_id} · ${r.reason}</strong><div style="font-size:12px;margin-top:4px;">${r.details}</div></div><button class="btn" onclick="mod({action:'resolve-report',id:'${r.id}'})">标记已处理</button></div>`));
+  document.getElementById('queueBox').innerHTML = html.join('') || '<p style="color:var(--muted);">当前没有待处理审核项。</p>';
+}
+async function mod(payload) {
+  await api('/admin/api/moderate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  toast('已处理'); loadQueue();
+}
+async function issueCode() {
+  const ref = document.getElementById('refInput').value.trim();
+  const data = await api('/admin/api/moderate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'issue-code', memberReference: ref }) });
+  document.getElementById('issuedCodeBox').textContent = '学生访问码（请发给已核验同学）：' + data.accessCode;
+}
+if (token) { document.getElementById('tokenInput').value = token; login(); }
+</script>
+</body>
+</html>

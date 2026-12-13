@@ -17,3 +17,6 @@ dist/
 keystore.properties
 *.keystore
 *.jks
+*.bak
+school.*.json
+campus-reviews.sqlite3*

@@ -1,0 +1,21 @@
+[Unit]
+Description=Brave Timetable Campus Guide Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/campus-guide
+EnvironmentFile=/opt/campus-guide/campus-guide.env
+ExecStart=/usr/bin/python3 /opt/campus-guide/campus_guide.py \
+  --catalog /opt/campus-guide/campus-shops.json \
+  --database /opt/campus-guide/campus-reviews.sqlite3 \
+  --media-dir /opt/campus-guide/media \
+  --admin-token ${ADMIN_TOKEN} \
+  --trust-loopback-real-ip \
+  --port 8091
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -80,6 +80,7 @@ internal fun CampusLifeScreen(onOpenDeadlines: () -> Unit) {
     val launchApp = rememberCampusAppLauncher()
     val uriHandler = LocalUriHandler.current
     var showGrades by remember { mutableStateOf(false) }
+    var showExpenseChat by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -112,6 +113,15 @@ internal fun CampusLifeScreen(onOpenDeadlines: () -> Unit) {
                     ) {
                         UniversalCampusHome()
                     }
+                }
+            }
+
+            // 记账本：聊天式记账（说一句就记，奶龙回话）
+            item {
+                Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                    com.xingheyuzhuan.shiguangschedule.ui.campus.expense.ExpenseEntryCard(
+                        onOpen = { showExpenseChat = true }
+                    )
                 }
             }
 
@@ -155,6 +165,12 @@ internal fun CampusLifeScreen(onOpenDeadlines: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showExpenseChat) {
+        com.xingheyuzhuan.shiguangschedule.ui.campus.expense.ExpenseChatScreen(
+            onClose = { showExpenseChat = false }
+        )
     }
 }
 

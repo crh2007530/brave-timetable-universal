@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.xingheyuzhuan.shiguangschedule.data.campus.device.rememberCampusCredentialStore
+import com.xingheyuzhuan.shiguangschedule.ui.campus.guide.CampusGuideEntry
+import com.xingheyuzhuan.shiguangschedule.ui.campus.period.PeriodTrackerEntryCard
 import com.xingheyuzhuan.shiguangschedule.ui.campus.diagnostic.CampusUiTestTags
 import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.CampusSchoolProfileStore
 import com.xingheyuzhuan.shiguangschedule.ui.campus.freeroom.FreeRoomScreen
@@ -84,6 +86,10 @@ internal fun UniversalCampusHome() {
                 )
             }
         }
+
+        CampusGuideEntry()
+
+        PeriodTrackerEntryCard()
 
         ServiceShortcutsCard(
             school = school,
